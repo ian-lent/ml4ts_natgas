@@ -36,48 +36,53 @@ fig.tight_layout()
 fig.savefig("figures/fig1_series.png", dpi=150)
 
 sc = pd.read_csv("results/validation_scores.csv")
-fig, ax = plt.subplots(figsize=(8, 4))
-order = [("avg5", "none", "5-year average (baseline)"), ("snaive", "none", "Seasonal naive"), ("persistence", "none", "Persistence"),
-         ("ols", "observed_plus_normal", "Static weather regression"), ("tvp", "observed_plus_normal", "TVP state-space (novel)"),
-         ("tvp", "oracle", "TVP, perfect-weather scenario")]
+fig, ax = plt.subplots(figsize=(10, 4.6))
+order = [("avg5", "none", "5-year average (calendar-aligned)"), ("arima_fourier", "none", "ARIMA(1,0,2) + Fourier, no weather"),
+         ("ols", "normal", "Weather regression, climatology only"), ("ols", "observed_plus_normal", "Weather regression"),
+         ("ols_ar1", "observed_plus_normal", "Weather regression + AR(1) correction"), ("ols_nl", "observed_plus_normal", "Nonlinear weather (novel)"),
+         ("tvp", "observed_plus_normal", "TVP state-space (novel)"), ("tvp_nl", "observed_plus_normal", "TVP, nonlinear (novel)"),
+         ("ols_nl", "oracle", "Nonlinear, perfect-weather scenario")]
 hs = [1, 2, 4]
-width = 0.13
+width = 0.095
 for i, (m, info, label) in enumerate(order):
     vals = [sc[(sc.h == h) & (sc.model == m) & (sc["info"] == info)]["mae"].item() for h in hs]
-    ax.bar(np.arange(3) + (i - 2.5) * width, vals, width, label=label, hatch="//" if info == "oracle" else None)
+    ax.bar(np.arange(3) + (i - 4) * width, vals, width, label=label, hatch="//" if info == "oracle" else None)
 ax.set_xticks(np.arange(3), [f"h = {h} week{'s' if h > 1 else ''}" for h in hs])
 ax.set_ylabel("MAE (Bcf)")
-ax.set_title("Figure 2. Validation MAE by horizon (209 target weeks, 2020-2023)")
-ax.legend(fontsize=7, frameon=False, ncol=2)
+ax.set_title("Figure 2. Validation MAE by horizon, frozen contract (209 target weeks per horizon, 2020-2023)")
+ax.legend(fontsize=7, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
 fig.tight_layout()
 fig.savefig("figures/fig2_validation_mae.png", dpi=150)
 
-# Filtered weather sensitivity through the end of validation, with variances fitted on 2010-2019 only.
+# Filtered HDD state through the end of validation, variances fitted on 2010-2019 only, for the linear and the nonlinear
+# design. In the nonlinear design the HDD state is the drifting part of the linear HDD term (HDD^2 and HDD x winter are
+# constant states), so a flatter path and a smaller q_HDD mean the static nonlinearity absorbed the seasonal swing.
 train = s.index[s.index <= "2019-12-27"]
 upto = s.index[s.index <= "2023-12-29"]
-X = design(upto, real.loc[upto, "hdd"].to_numpy(), real.loc[upto, "cdd"].to_numpy())
-m = TVP().fit(X[: len(train)], s.loc[train, "d_l48"].to_numpy())
-ll, *_ = kalman(X, s.loc[upto, "d_l48"].to_numpy(), m.q, m.r, X.shape[1] + 1)
-Q = np.diag(m.q)
-b, P = np.zeros(X.shape[1]), np.eye(X.shape[1]) * 1e6
-path, band = [], []
-for x, yt in zip(X, s.loc[upto, "d_l48"].to_numpy()):
-    P = P + Q
-    f = x @ P @ x + m.r
-    K = P @ x / f
-    b = b + K * (yt - x @ b)
-    P = P - np.outer(K, x @ P)
-    path.append(b[1] / 100)
-    band.append(np.sqrt(P[1, 1]) / 100)
-path, band = np.array(path), np.array(band)
+y_up = s.loc[upto, "d_l48"].to_numpy()
 keep = upto >= "2011-01-07"
-fig, ax = plt.subplots(figsize=(9, 3.6))
-ax.plot(upto[keep], path[keep], color="#8a3b12")
-ax.fill_between(upto[keep], (path - 1.96 * band)[keep], (path + 1.96 * band)[keep], color="#8a3b12", alpha=0.2, lw=0)
-ax.axvline(pd.Timestamp("2020-01-03"), color="k", lw=0.6, ls="--")
-ax.set_ylabel("Bcf per HDD")
-ax.set_title("Figure 3. Filtered HDD coefficient, TVP model (variances fit 2010-2019; 95% state band)")
+fig, axes = plt.subplots(2, 1, figsize=(9, 5.6), sharex=True)
+for ax, nl, label in ((axes[0], False, "linear design (tvp)"), (axes[1], True, "nonlinear design (tvp_nl)")):
+    X = design(upto, real.loc[upto, "hdd"].to_numpy(), real.loc[upto, "cdd"].to_numpy(), nonlinear=nl)
+    m = TVP().fit(X[: len(train)], y_up[: len(train)])
+    Q = np.diag(m.q)
+    b, P = np.zeros(X.shape[1]), np.eye(X.shape[1]) * 1e6
+    path, band = [], []
+    for x, yt in zip(X, y_up):
+        P = P + Q
+        f = x @ P @ x + m.r
+        K = P @ x / f
+        b = b + K * (yt - x @ b)
+        P = P - np.outer(K, x @ P)
+        path.append(b[1] / 100)
+        band.append(np.sqrt(P[1, 1]) / 100)
+    path, band = np.array(path), np.array(band)
+    ax.plot(upto[keep], path[keep], color="#8a3b12")
+    ax.fill_between(upto[keep], (path - 1.96 * band)[keep], (path + 1.96 * band)[keep], color="#8a3b12", alpha=0.2, lw=0)
+    ax.axvline(pd.Timestamp("2020-01-03"), color="k", lw=0.6, ls="--")
+    ax.set_ylabel("Bcf per HDD")
+    ax.set_title(f"{label}: q_HDD = {m.q[1]:.1f}, converged = {m.opt.success}", fontsize=9)
+    print(label, "r", round(m.r, 1), "q", np.round(m.q[:3], 3), "converged", m.opt.success)
+fig.suptitle("Figure 3. Filtered HDD state (variances fit 2010-2019; 95% state band; dashed = start of validation)", fontsize=10)
 fig.tight_layout()
 fig.savefig("figures/fig3_tvp_hdd_path.png", dpi=150)
-print("variances:", "r", round(m.r, 1), "q", np.round(m.q[:3], 4), "converged", m.opt.success)
-print("HDD coef 2011, 2019, 2023:", [round(float(path[upto.get_indexer([pd.Timestamp(d)], method='nearest')[0]]), 3) for d in ("2011-06-03", "2019-06-07", "2023-06-02")])

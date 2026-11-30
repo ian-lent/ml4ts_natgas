@@ -174,6 +174,45 @@ Full report: [docs/audit/audit_7.7_preliminary.md](audit/audit_7.7_preliminary.m
 
 **Is new data needed?** The test period (2024-01-05 → 2026-11-20) has had no forecast or error computed. It can be opened once for the re-frozen specification, with this exposure disclosed. Any claim that a novel model beats the corrected baselines should also be checked on reports released after 2026-11-20. Those weeks are untouched and accrue weekly.
 
+## 5c. Post-freeze validation run under the contract (DONE, 2026-11-30, after commit 90531dd)
+
+`run_validation.py`; outputs in `results/validation_*.csv`; figures regenerated. Validation years only; the test is still
+sealed. MAE in Bcf, 209 target weeks per horizon, weather models under `observed_plus_normal`. The MASE scale (training
+seasonal-naive MAE) is 40.58 Bcf.
+
+| Model | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| avg5 (calendar-aligned) | 29.48 | 29.48 | 29.48 |
+| arima_fourier (no weather) | 25.42 | 27.07 | 27.07 |
+| ols with climatology only | 27.25 | 27.31 | 27.20 |
+| ols | 19.08 | 27.31 | 27.20 |
+| ols_ar1 | 15.52 | **26.77** | 27.08 |
+| ols_nl (novel) | 17.69 | 27.34 | 27.23 |
+| tvp (novel) | 15.36 | 27.69 | 30.24 |
+| tvp_nl (novel) | **14.09** | 27.82 | 29.25 |
+
+**Selection under contract §5.**
+
+| | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| Selected | `tvp_nl` | `arima_fourier` (within 0.5 Bcf of `ols_ar1`, and simpler) | `arima_fourier` |
+| Is any novel candidate supported? | No. Best non-novel is `ols_ar1`. `tvp_nl` vs `ols_ar1`: DM p = 0.040 raw, **0.080 Holm**. `tvp` p = 0.80; `ols_nl` significantly worse. | No | No |
+
+**Drift claim (contract §5.5).** As written, the criterion is met: `tvp_nl` beats `ols_nl` at h = 1 (14.09 vs 17.69, DM p = 0.0009). But this comparison does not isolate drift. `ols_nl` has no error-correction term, and `tvp_nl` is not significantly better than `ols_ar1` after Holm. **The criterion was badly specified.** An amendment adding `ols_nl_ar1` as the comparator would be post-validation, so it would have to be labelled and confirmed only on the prospective holdout. Until then, report: "the nonlinear TVP is the best validation model at h = 1, but its advantage over error correction alone is not significant."
+
+**Other findings.**
+- **Figure 3.** With the nonlinear design, the seasonal swing in the HDD state largely disappears, and the estimated drift variance q_HDD falls from 75 to 34. What remains is a slow move from about −0.3 to −0.6 Bcf/HDD over 2011–2020. This is suggestive of real drift, as validation evidence only.
+- **Weather beyond one week.** At h ≥ 2 no model beats a no-weather ARIMA, because climatology carries no information about next week's weather. The perfect-weather scenario still shows about 17 Bcf is reachable (`ols_nl` oracle), so a weather forecast is the missing input, not a better model.
+- **Intervals (Gaussian, 80 %).** Coverage is 0.71–0.81 at h = 1 but only 0.52–0.65 at h ≥ 2. This is the case for the conformal methods specified in contract §4, which are not yet implemented.
+- **Lag-2 sensitivity.** If weather arrives one day later, h = 1 MAE rises by 1.1–1.7 Bcf for every weather model, and the ranking is unchanged.
+- **Release-calendar subgroup.** Holiday-rule weeks are harder for most models (for example `tvp_nl` 22.1 against 13.8 on regular weeks). The rule-dated sample is small, so this is not a conclusion.
+
+**Next.**
+1. Implement `split_conformal` and `aci` exactly as frozen.
+2. Decide whether to amend §5.5.
+3. Start the prospective holdout (forecasts committed before each Thursday release).
+4. Open the test once.
+
 ## 6. Outline of the remaining paper sections
 
 The paper follows the course's five required parts.
