@@ -66,6 +66,17 @@ That means validation-period results already exist for some candidates; §8 disc
 
 Interval methods are implemented after this freeze, to exactly this specification.
 
+**Amendment 1 (2026-11-30, committed before any interval result was computed).** It settles details the frozen text left open:
+- **Calibration warm-up.** Literally applied, "validation origins strictly before the current one" leaves the first validation weeks with no calibration cases. The pool therefore also includes a warm-up: the same rolling-origin protocol run on targets 2018-01-05 → 2019-12-27 (out-of-sample forecasts of training-period weeks). These warm-up cases are used only as calibration scores, never scored or used for selection.
+- **Availability.** A case (target T) enters the pool at an origin only once T's report has been released by that origin, i.e. T ≤ the origin's last reported week.
+- **Score and quantile.**
+  - The conformity score is |actual − forecast|; intervals are symmetric about the point forecast.
+  - The quantile is the ⌈(n + 1)(1 − α)⌉-th smallest of the n pooled scores.
+  - When that rank exceeds n, the largest score is used, a finite stand-in for Gibbs & Candès' infinite interval, so that interval scores stay finite. Cases where this cap binds are counted and reported.
+  - A case gets no interval if fewer than 52 scores are available; such cases are reported.
+- **ACI feedback.** The update α ← α + γ(α_nominal − miss) is applied for a case only once its target is released, in target order, so feedback is delayed by h − 1 weeks.
+- **γ selection.** γ is chosen per (model, horizon, level) by the validation interval score. The interval method for the selected point model at each horizon is then chosen by the 80 % interval score, as in §5.6.
+
 No other candidate may enter the comparison without a contract amendment.
 
 ## 5. Metrics and selection rule
@@ -135,3 +146,4 @@ Because of this history, validation results are not untouched evidence for the n
 ## Change log
 
 - 2026-11-30: initial freeze.
+- 2026-11-30: Amendment 1 (interval implementation details, §4), committed before any conformal interval was computed. The Gaussian-interval coverage from the post-freeze run was already known; it is what motivated these methods.
