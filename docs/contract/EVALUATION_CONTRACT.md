@@ -1,0 +1,137 @@
+# Evaluation contract (ML4TS Prompt Card 7.1)
+
+**Frozen by the git commit that adds this file** (2026-11-30). Any later change to this file, the candidate set, the
+selection rule, the metrics or the test-use policy must be a new commit recorded in the change log at the end. Results
+produced under an amended contract are reported as such.
+
+Written after the Card 7.7 audit of the preliminary run ([docs/audit/audit_7.7_preliminary.md](../audit/audit_7.7_preliminary.md)).
+That means validation-period results already exist for some candidates; §8 discloses exactly which.
+
+## 1. Task and data specification
+
+| Item | Specification |
+|---|---|
+| Target | Weekly net change in Lower-48 working gas in underground storage, `d_l48` = S_t − S_{t−1}, in Bcf. Positive = net injection. |
+| Timestamp | Week ending Friday t. EIA measures stocks "as of 9:00 a.m. Friday" (ir.eia.gov/ngs/methodology.html), so week t covers the gas days Friday t−7 through Thursday t−1. |
+| Timezone | EIA releases at 10:30 a.m. ET (12:00 p.m. on shifted days). CPC days are calendar days. |
+| Source and vintage | EIA dnav `NW2_EPG0_SWO_R48_BCF`, latest vintage. Revisions and reclassifications are folded in; this is a limitation, not modelled. |
+| Missing values | None in L48. If one appears, the run fails loudly; nothing is imputed. Pacific after 2026-05-01 is recovered as L48 minus four regions (regional work only). |
+| Predictors | Daily CONUS heating degree days weighted by homes heated with utility gas; daily CONUS population-weighted cooling degree days (NOAA CPC); calendar terms. Nothing else. |
+| Frequency | Weekly target; daily weather aggregated to the target's Friday–Thursday window. |
+
+## 2. Origins, horizons, information
+
+| Item | Specification |
+|---|---|
+| Origin schedule | The release day of each report (`natgas.data.release_date`). This is EIA's published date for 2025–2026. Earlier years use the rule "Thursday holiday → Wednesday; Tuesday or Wednesday holiday → Friday; otherwise Thursday", which reproduces every regular-holiday shift EIA published for 2025–26. Each forecast row records whether its date is `official`, `rule` or `regular`. |
+| Horizons | h = 1, 2, 4 report weeks. |
+| Storage known at origin | Every week through the origin's last reported week. |
+| Weather known at origin | Daily values through origin − 1 day (primary). A sensitivity run uses origin − 2 days. |
+| Weather information sets | `observed_plus_normal` (deployable): observed days up to the cutoff, origin-safe climatology for the rest. `normal` (deployable, no weather skill). `oracle` (scenario only: never ranked against deployable forecasts and never used for selection). |
+| Climatology | The same calendar day averaged over the 10 complete years before the origin's year, then smoothed over a centred 15-day window. |
+| Known-future variables | Calendar terms only. |
+
+## 3. Splits and cadence
+
+| Period | Target weeks | Use |
+|---|---|---|
+| Training | 2010-01-08 → 2019-12-27 (521) | Fitting. Order and window choices were made here only (`results/window_choice.csv`, `results/arima_choice.csv`). |
+| Validation | 2020-01-03 → 2023-12-29 (209 per horizon) | Selection, by the §5 rule only. |
+| Final test | 2024-01-05 → 2026-11-20 (151) | Opened once (§6). |
+| Prospective holdout | Reports released after 2026-11-30 | Forecasts logged before each release. This is the only fully untouched evidence (§6). |
+
+- **Refitting:** parameters are refit at the first origin of each calendar year on an expanding window starting 2010-01-08.
+- **Between refits:** TVP states are filtered weekly; ARIMA applies its fitted parameters to the longer history; the AR(1) correction takes the newest residual; static regressions stay fixed.
+
+## 4. Candidates (all frozen, exact definitions in `natgas/models.py` at this commit)
+
+| Name | Kind | Definition |
+|---|---|---|
+| `persistence` | Baseline | Δ at the last reported week |
+| `snaive` | Baseline | Δ in the week ending nearest the same calendar date one year earlier |
+| `avg5` | Baseline (industry reference) | Mean Δ over the weeks ending nearest the same calendar date in each of the previous five years |
+| `avg5_52` | Disclosure only | The preliminary 52-week-step version; never selected |
+| `arima_fourier` | Baseline (Card 4.1) | ARIMA(1,0,2) with a constant and 2 annual Fourier pairs, no weather. Order chosen by training AIC. |
+| `ols` | Baseline | Static regression on [1, HDD, CDD, 2 Fourier pairs] |
+| `ols` + `normal` | No-skill weather reference | The same regression fed climatology |
+| `ols_ar1` | Baseline (error-correcting) | `ols` + φ^h × last residual, with φ from the training residuals |
+| `ols_nl` | Novel | `ols` + HDD², HDD × winter (Nov–Mar), CDD² |
+| `tvp` | Novel | Random-walk coefficients on intercept, HDD, CDD; Fourier terms constant; variances by MLE (3 starts); Kalman filter |
+| `tvp_nl` | Novel | `tvp` on the `ols_nl` design |
+
+**Interval methods**, applied to every weather model:
+- **`gauss`:** the model's own predictive SD.
+- **`split_conformal`:** empirical quantiles of the absolute errors at the same horizon, over the 104 most recent scored validation-style cases available at the origin. During validation, those cases come from validation origins strictly before the current one.
+- **`aci`:** Gibbs & Candès adaptive conformal on `split_conformal`, with γ ∈ {0.005, 0.01, 0.05}. γ is chosen by the validation interval score at 80 %.
+
+Interval methods are implemented after this freeze, to exactly this specification.
+
+No other candidate may enter the comparison without a contract amendment.
+
+## 5. Metrics and selection rule
+
+**Metrics (Card 7.3).**
+
+| Metric | Decision it represents |
+|---|---|
+| **MAE, Bcf (primary)** | The size of the miss a storage-report user experiences. It targets the conditional median. |
+| RMSE, Bcf | Sensitivity to cold-snap misses. It targets the conditional mean. |
+| MASE | MAE divided by the training-period MAE of the 52-week seasonal naive (fixed, computed on training weeks only) |
+| Skill vs `avg5`, and vs `ols` + `normal` | Gain over the industry reference, and over a model with no weather information |
+| Interval coverage, width and interval (Winkler) score at 80 % and 95 % | Calibration (Card 7.4). Never reward width without calibration. |
+
+MAPE and sMAPE are excluded: the target crosses zero.
+
+**Selection rule (applied separately at each horizon, validation only).**
+1. **Eligible:** every candidate in §4 under `observed_plus_normal`, plus the no-weather baselines. `oracle` is never eligible, and neither is `avg5_52`.
+2. **Selected:** the eligible candidate with the lowest validation MAE. If several are within 0.5 Bcf of the lowest, the simplest wins, in the order persistence < snaive < avg5 < arima_fourier < ols < ols_ar1 < ols_nl < tvp < tvp_nl.
+3. **When a novel candidate counts as supported (validation).** A novel candidate (`ols_nl`, `tvp`, `tvp_nl`) is "supported at h" only if two conditions hold:
+   - its validation MAE is below that of the best non-novel candidate at h;
+   - the Diebold–Mariano test on absolute errors against that candidate rejects at 5 %. The test uses a Newey–West variance at lag max(h − 1, 1) and the Harvey–Leybourne–Newbold correction, referred to Student t, and is Holm-adjusted over the three novel candidates at that horizon.
+4. **Confirmation on test.** A supported claim is confirmed only if the same comparison on the final test has the same sign, with the DM p-value reported. It is "established" only if the prospective holdout also agrees.
+5. **The drifting-coefficient claim.** "Weather sensitivity drifts" is reported only if `tvp_nl` is supported over `ols_nl` at h = 1. Otherwise the TVP is described as short-memory error correction.
+6. **Interval method.** The lowest validation interval score at 80 % wins, per horizon. Coverage is reported against nominal without guarantee language.
+
+## 6. Test-use policy
+
+- The final test is opened once, with `run(..., unseal=True)`, only after this file is committed. Every candidate in §4 is scored, not only the selected ones.
+- After the test is opened, no specification, design, γ or rule may change for any claim about the final test. A post-test change is labelled "post-test", and its evidence is the prospective holdout only.
+- The prospective holdout works as follows. Before each EIA release after 2026-11-30, forecasts from the frozen models are written to `results/prospective/` and committed before the release time. They are scored when the report appears. This is the only evidence untouched by any selection.
+
+## 7. Subgroups, stress periods, sensitivity
+
+- **Subgroups (reported, never used for selection):**
+  - injection season (April–October) against withdrawal season (November–March);
+  - extreme weeks, where |Δ| is above the 90th percentile of training |Δ| (a fixed threshold);
+  - weeks whose release date came from the holiday rule.
+- **Validation stress periods:**
+  - Winter Storm Uri, weeks ending 2021-02-05 to 2021-03-05;
+  - the Freeport LNG outage, weeks ending 2022-06-10 to 2023-02-24.
+- **Test stress periods:** the January 2024 and January 2025 cold weeks (weeks ending 2024-01-12 to 2024-01-26, and 2025-01-10 to 2025-01-31).
+- **Sensitivity:**
+  - weather available one day later (lag 2);
+  - `avg5_52` in place of `avg5`, as disclosure;
+  - a block bootstrap (blocks of 8 weeks, 2,000 resamples) for MAE differences against the best baseline.
+
+## 8. What invalidates the comparison, and selection history
+
+**Invalidates:**
+- any information past an origin's cutoff in its inputs (guarded by `tests/test_origin_safety.py`);
+- unequal case sets across candidates;
+- a selection made on test or prospective data;
+- any change to §4 or §5 without an amendment commit.
+
+**Selection history before this freeze (disclosed):**
+- Validation MAEs exist from the preliminary run (2026-11-30) for persistence, snaive, avg5_52, ols and tvp. Those used the old Saturday–Friday window and the Thursday-only calendar.
+- The Card 7.7 auditor reported validation MAEs for an `ols` + one-week residual correction (15.9 at h = 1) and for a calendar-aligned five-year average (29.5). `ols_ar1` and the aligned `avg5` were adopted because of that audit.
+- `ols_nl` and `tvp_nl` were designed after seeing Figure 3 (the validation-period filtered HDD coefficient).
+- Raw test-period storage values for a few 2026 weeks were printed while diagnosing the Pacific series.
+- No test-period forecast or error has been computed.
+
+Because of this history, validation results are not untouched evidence for the novel candidates. The final test and the prospective holdout carry the confirmatory weight (§5.4).
+
+**What permits deployment:** a candidate selected under §5 that also holds its sign on the final test. **What permits a claim of novelty:** §5.3 to §5.5.
+
+## Change log
+
+- 2026-11-30: initial freeze.

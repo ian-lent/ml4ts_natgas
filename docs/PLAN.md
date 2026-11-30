@@ -1,0 +1,244 @@
+# Forecasting the weekly U.S. natural gas storage report: a weather-input state-space approach
+
+Planning document, written 2026-11-30. Status labels used throughout: **DONE** (run, result on disk), **PRELIMINARY**
+(run on validation only, may change), **PLANNED** (not run; no result exists).
+
+---
+
+## 1. Problem formulation
+
+**Question.** How much of the week-to-week movement in U.S. working-gas storage can be forecast from information
+available before EIA's Thursday report, and does a linear state-space model whose weather sensitivity and baseline
+balance drift over time beat (a) the industry's five-year-average benchmark and (b) a static weather regression?
+
+**Target.** The weekly net change in Lower-48 working gas in underground storage, Δ_t = S_t − S_{t−1}, in Bcf, for the
+EIA report week ending Friday t. Positive = net injection, negative = net withdrawal.
+
+**Forecast origin.** The release of the Weekly Natural Gas Storage Report (WNGSR) for week t, taken as Thursday t+6 days.
+At that origin the forecaster knows:
+- storage through week t (all earlier weeks, as currently published; see revisions under limitations);
+- daily gas-weighted HDD and population-weighted CDD through Wednesday (origin − 1 day).
+
+**Horizons.** h = 1, 2, 4 weeks (targets t+1, t+2, t+4).
+- h = 1 is the "storage estimate" the market trades on: five of the target week's seven days of weather are already observed.
+- At h ≥ 2 no target-week weather is observed, so the forecast relies on climatology unless a weather forecast is supplied.
+
+**Weather information sets.** Every model–horizon pair is scored under three information sets on identical cases:
+
+| Information set | Target-week weather | Deployable? |
+|---|---|---|
+| `observed_plus_normal` | Observed days up to origin − 1, climatology for the rest | Yes, the headline forecast |
+| `normal` | Climatology for every day | Yes, a forecast with no weather skill |
+| `oracle` | Every day as observed | **No.** A scenario giving the upper bound from a perfect weather forecast. It is never ranked against deployable forecasts. |
+
+The climatology is origin-safe: the mean of the same calendar day over the 10 complete years before the origin's year,
+smoothed over a centred 15-day window.
+
+**Why this question.** The five-year average is the number every storage report is quoted against, and analysts publish
+consensus estimates. Measuring how far a transparent, public-data model gets, horizon by horizon and information set by
+information set, answers "what is weather worth to the storage forecast?" The same measurement says where the remaining
+error lives: supply, LNG exports, power burn, or reporting noise.
+
+## 2. Data description
+
+| Series | Source (public domain, key-free) | Frequency | Coverage | Units |
+|---|---|---|---|---|
+| Working gas in storage: L48 + East, Midwest, South Central, Mountain, Pacific | EIA dnav `NW2_EPG0_SWO_{R48,R31..R35}_BCF` (`.xls`) | Weekly, week ending Friday | 2010-01-01 → 2026-11-20 (882 weeks) | Bcf |
+| Heating degree days, weighted by homes heated with utility gas, CONUS + 9 census divisions | NOAA CPC `degree_days/weighted/daily_data/{yr}/UtilityGas.Heating.txt` | Daily | 2009-01-01 → 2026-11-28 | °F·day, base 65 °F |
+| Cooling degree days, population-weighted | NOAA CPC `Population.Cooling.txt` | Daily | same | °F·day |
+| Henry Hub spot price (downloaded, not yet used) | EIA dnav `RNGWHHD` | Weekly | 1997 → | $/MMBtu |
+
+Facts established while loading the data (all **DONE**):
+- **Target distribution, through validation only** (730 weeks to 2023-12-29; the test weeks are excluded): mean 0.49 Bcf, SD 97.7 Bcf, range −359 to +132 Bcf. The distribution is strongly skewed: the largest withdrawals are cold-snap weeks. An earlier draft quoted statistics that included the 151 test weeks; the Card 7.7 audit found this and it was corrected here.
+- **Pacific region discontinuity.** EIA's dnav file stops carrying the Pacific region after 2026-05-01, but the L48 total still includes it. Before that date the five regions sum to L48 within ±2 Bcf of rounding. Pacific is recovered as L48 minus the other four after 2026-05-01 and flagged in `pacific_implied` (29 weeks). This matters only for the regional extension.
+- **Release calendar (fixed after the audit).** 2025–2026 use EIA's published dates, including holiday shifts. Earlier years use a holiday rule that reproduces every regular shift EIA published for 2025–26 (tested). Each row records whether its date is `official`, `rule` or `regular`.
+- **Weather window (fixed after the audit).** EIA measures stocks "as of 9:00 a.m. Friday", so a report week covers the gas days Friday through Thursday. Training-only fit agrees: RMSE 20.17 for Friday–Thursday against 20.64 for Saturday–Friday and 22.69 for Thursday–Wednesday (`results/window_choice.csv`). At h = 1 there are now 6 observed days, not 5.
+- **Vintage.** The dnav files hold the latest published values. Revisions and reclassifications are folded into the history, so the backtest scores against final data rather than the first print. This is listed as a limitation; quantifying it is PLANNED.
+
+## 3. Methods
+
+**Baselines (DONE).**
+- `persistence`: Δ_t.
+- `snaive`: the change 52 weeks earlier.
+- `avg5`: the mean of the same week over the previous five years, stepping back 52 weeks at a time. This approximates EIA's five-year average, which also aligns by week; the 52-week step drifts about 6 days over five years.
+
+**Static weather regression `ols` (DONE).** Δ_t = β′x_t + ε_t, with x_t = [1, HDD_t/100, CDD_t/100, sin/cos(2πk·doy/365.25), k = 1, 2]. It is fit on realized weekly weather and refit annually.
+
+**Novel candidate 1: time-varying-parameter state-space model `tvp` (PRELIMINARY).** This is a linear state-space model with inputs (Ch. 5–6):
+- **Specification.** β_t = β_{t−1} + w_t and Δ_t = x_t′β_t + v_t. The intercept and the HDD and CDD coefficients follow random walks; the Fourier coefficients are constant states.
+- **Estimation.** The four variances (r, q_int, q_HDD, q_CDD) are estimated by maximum likelihood from the prediction-error decomposition. Three Nelder–Mead starts are used and a diffuse first k + 1 steps are excluded.
+- **Cadence.** Variances are refit annually. States are filtered weekly as each report arrives. Each one-step prediction is scored before the state is corrected (Card 5.1 guardrail).
+
+**Novel candidate 2: information-set ladder (PRELIMINARY).** This decomposes forecast skill into the part available now (`observed_plus_normal`), the part a perfect weather forecast would add (`oracle` − `observed_plus_normal`), and the part no weather can explain (the oracle's residual error). It is reported per horizon.
+
+**Novel candidate 3: adaptive conformal intervals (PLANNED).**
+- **Motivation.** The models' Gaussian intervals under-cover once weather is uncertain (§5).
+- **Method.** Split-conformal intervals on rolling residuals, plus the adaptive conformal inference update of Gibbs & Candès (2021): α_{t+1} = α_t + γ(α − err_t), with γ chosen on validation.
+- **Evaluation.** Coverage, width and interval (Winkler) score per horizon (Card 7.4), against the state-space Gaussian intervals.
+
+**Novel candidate 4: nonlinear or seasonal weather response (PLANNED; motivated by Figure 3).** The filtered HDD coefficient oscillates every winter-to-summer cycle rather than trending, which suggests the TVP is absorbing a misspecified weather response. Two candidates follow:
+- **`ols_nl`:** HDD × winter indicator, HDD², and a CDD × summer indicator. This tests whether a static nonlinear response explains the oscillation.
+- **`tvp_nl`:** the same design with random-walk coefficients, so that any remaining drift is structural (production, LNG exports, power burn) rather than misspecification.
+
+**Stretch work (PLANNED, run only if time allows).**
+- **Hierarchical regional forecasts.** Five regions, each with the census-division weather mapped onto it, reconciled to L48 by MinT.
+- **ML comparator (Ch. 8).** Gradient boosting, and a small GRU on lagged Δ, HDD, CDD and calendar features, scored on the same cases.
+
+## 4. Experimental setup
+
+| Period | Target weeks | Use |
+|---|---|---|
+| Train | 2010-01-08 → 2019-12-27 (521) | Initial fit. The window expands: every refit uses all weeks reported by its origin. |
+| Validation | 2020-01-03 → 2023-12-29 (209) | Model, design and interval-method selection; all preliminary results. |
+| Test (sealed) | 2024-01-05 → 2026-11-20 (151) | Scored once, after the specification is frozen. |
+
+**Protocol (Card 7.2).**
+- **Cases.** A case is a (target week, h) pair. The origin for h is the release of week target − h, so every model and information set is scored on identical cases: 209 per horizon in validation.
+- **Refitting.** Parameters are refit at the first origin of each calendar year; the TVP state is updated weekly.
+- **Audit trail.** Every forecast row stores the origin, the last reported week, the weather cutoff, the refit week, the weather inputs used and the number of observed days. Any score can therefore be recomputed from `results/validation_forecasts.csv`.
+
+**Metrics (Card 7.3).**
+- **Primary.** MAE in Bcf. Market misses are read in Bcf, and absolute loss is robust to cold-snap outliers.
+- **Secondary.** RMSE, and MAE skill against `avg5` on the same cases.
+- **Comparisons.** Diebold–Mariano tests on absolute-error differences with a Newey–West variance at lag max(h − 1, 1).
+- **Intervals.** Empirical coverage at 80 % and 95 %, mean width, and interval score.
+- **Breakdowns.** Results by season (injection April–October, withdrawal November–March) and by extreme weeks (|Δ| above the 90th percentile).
+
+**Selection rule: superseded by [docs/contract/EVALUATION_CONTRACT.md](contract/EVALUATION_CONTRACT.md) §5, frozen by commit.** The draft that follows is kept for history. The deployable model is the one with the lowest validation MAE at h = 1 under `observed_plus_normal`. It must also beat `avg5` with a DM p-value below 0.05. h = 2 and h = 4 are reported, not used for selection. A simpler model wins ties within 0.5 Bcf.
+
+**Origin-safety tests (DONE; `tests/test_origin_safety.py`, 3 pass).**
+- Perturbing weather on or after the origin leaves `observed_plus_normal` inputs unchanged and changes `oracle` inputs.
+- Perturbing storage after an origin's last reported week leaves that origin's forecasts unchanged.
+
+## 5. Preliminary results (validation only, 2020–2023; PRELIMINARY)
+
+**Table 1. Validation MAE (Bcf), 209 target weeks per horizon.** Skill = 1 − MAE / MAE(avg5).
+
+| Model | Information | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|---|
+| avg5 (baseline) | none | 31.3 | 31.3 | 31.3 |
+| seasonal naive | none | 37.6 | 37.6 | 37.6 |
+| persistence | none | 32.4 | 42.3 | 58.3 |
+| ols | normal | 27.3 | 27.3 | 27.2 |
+| ols | observed + normal | 19.1 (skill 0.39) | 27.3 | 27.2 |
+| **tvp** | **observed + normal** | **16.1 (skill 0.49)** | 27.9 | 31.0 |
+| ols | oracle (scenario) | 18.8 | 18.8 | 18.8 |
+| tvp | oracle (scenario) | 16.5 | 18.9 | 22.9 |
+
+**Diebold–Mariano tests on absolute errors, `observed_plus_normal`.**
+
+| Comparison | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| ols vs avg5 | ols better, p < 0.001 | ols better, p < 0.001 | ols better, p < 0.001 |
+| tvp vs avg5 | tvp better, p < 0.001 | tvp better, p = 0.06 | no difference, p = 0.87 |
+| tvp vs ols | tvp better, p = 0.01 | no difference, p = 0.70 | ols better, p = 0.006 |
+
+**Table 2. Interval coverage of the models' own Gaussian intervals** (nominal 80 % / 95 %, `observed_plus_normal`).
+
+| Model | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| ols | 0.75 / 0.93 | 0.63 / 0.78 | 0.63 / 0.78 |
+| tvp | 0.78 / 0.90 | 0.62 / 0.78 | 0.66 / 0.85 |
+
+With oracle weather, coverage is 0.74–0.78 / 0.92–0.93 at every horizon. The under-coverage at h ≥ 2 therefore comes from weather uncertainty that the regression intervals leave out. This is the Card 6.1 warning about scenario bands made concrete, and it motivates candidate 3.
+
+**What the preliminary evidence supports.**
+1. **h = 1.** Five observed days of gas-weighted weather cut the error of the five-year-average benchmark by about 40 % (ols) to about 50 % (tvp). The DM evidence is strong. The TVP's advantage over the static regression at h = 1 is significant (p = 0.01).
+2. **The TVP's gain does not extend to longer horizons.** At h = 4 it is significantly worse than the static regression. This is consistent with its random-walk intercept tracking recent residuals, which helps one week ahead and hurts four weeks ahead. Its benefit is therefore short-memory error correction, not a better weather model.
+3. **Weather is the dominant source of skill at h ≥ 2.** A perfect weather forecast would lower MAE from about 27 to about 19 Bcf. Even the oracle leaves about 16–19 Bcf of error, which is the floor for any weather-only model. Published analyst consensus misses are reported to be roughly single-digit Bcf (citation needed before the paper), because those analysts use daily pipeline flow data. A public-data model should not be expected to match them; that gap is a result, not a failure.
+4. **Figure 3: the HDD coefficient's "drift" is mostly a seasonal oscillation.** It sits around −1.5 to −1.8 Bcf/HDD in winter and around −1.0 to −1.3 in shoulder and summer weeks, where HDD is near zero and the coefficient is weakly identified. There is no clear multi-year trend. **The structural-drift interpretation is therefore not supported yet.** Candidate 4 tests whether a nonlinear static response removes the oscillation.
+
+Figures on disk (validation evidence only):
+- `figures/fig1_series.png`: the target and the degree days, with the test period withheld.
+- `figures/fig2_validation_mae.png`: Table 1 as bars.
+- `figures/fig3_tvp_hdd_path.png`: the filtered HDD coefficient with a 95 % state band. The band covers state uncertainty only.
+
+**Selection history (disclosed for the audit).**
+- The model specifications (baselines, ols, tvp, the information sets) were coded before any validation score was seen. **The selection rule in §4 and this document were written about three minutes after the first validation scores, with no git history to prove otherwise (audit check 18).** The rule must be re-frozen across all horizons in a timestamped commit (Card 7.1) before validation is rerun.
+- During data loading, the last three weeks of 2026 storage and the spring-2026 regional stocks were printed to the console to diagnose the Pacific discontinuity. These are test-period raw values. They informed only the Pacific reconstruction, a data-handling decision. No model, design or metric choice used them.
+- Candidate 4 was added after seeing Figure 3, which is validation-period evidence.
+
+## 5b. Card 7.7 audit of the preliminary results (DONE, 2026-11-30)
+
+Full report: [docs/audit/audit_7.7_preliminary.md](audit/audit_7.7_preliminary.md).
+- **What was verified.** An independent sub-agent reproduced every actual, every weather input, every baseline, OLS and TVP forecast, and all 27 MAE cells exactly. It found no look-ahead leakage.
+- **Overall result.** Five checks failed. Until they are fixed, **the §5 rankings are not accepted.**
+
+| # | Failed check | Consequence | Fix (status 2026-11-30) |
+|---|---|---|---|
+| 12 | No error-correcting baseline | Static regression plus a one-week residual correction matches TVP at h = 1 (15.9 vs 16.1, DM p = 0.80). TVP's gain is error correction, not drifting sensitivity. | **DONE:** `ols_ar1`; `arima_fourier` ARIMA(1,0,2) with Fourier terms, order by training AIC |
+| 11 | The 5-year average drifts about 1.25 days per year | Calendar-aligned avg5 scores MAE 29.5, not 31.3. Skill and DM figures against avg5 are overstated. | **DONE:** `avg5` aligned by calendar date, with a test; `ols`+`normal` named as a second no-skill reference; `avg5_52` kept for disclosure only |
+| 7 | Weather window | On training data a Friday–Thursday window fits better; the target Friday's own HDD carries about zero weight, consistent with a stock measured Friday morning. h = 1 would have 6 observed days. | **DONE:** EIA documentation (9:00 a.m. Friday) and the training-only fit agree on Friday–Thursday |
+| 5 | CPC availability and holiday calendar | If Wednesday's CPC data are not available by release, h = 1 MAE rises about 1–1.6 Bcf | **DONE:** official 2025–26 dates plus a tested holiday rule; `lag_days=2` sensitivity built in |
+| 17–18 | Process | Test-week statistics leaked into §2 (corrected above). The selection rule was written after the results, with no commit history. | **DONE:** `SealedTestError` guard with a test; Card 7.1 contract committed |
+
+**Is new data needed?** The test period (2024-01-05 → 2026-11-20) has had no forecast or error computed. It can be opened once for the re-frozen specification, with this exposure disclosed. Any claim that a novel model beats the corrected baselines should also be checked on reports released after 2026-11-20. Those weeks are untouched and accrue weekly.
+
+## 6. Outline of the remaining paper sections
+
+The paper follows the course's five required parts.
+
+1. **Research question and evaluation setup.** A short restatement of §1–§4 above: question, data, task, methods, splits, information at the origin, metrics and the frozen selection rule.
+2. **Completed experiments and model comparisons.**
+   - Table 1, completed with candidates 3–4.
+   - Seasonal and extreme-week breakdowns.
+   - DM tests.
+   - Validation results and the single final-test run kept in separate tables.
+   - A robustness check across refit cadences (annual against quarterly) and climatology windows (10 against 15 years).
+   - A block-bootstrap confidence interval on MAE differences.
+3. **Principal figures and tables.**
+   - Figure 1, the data.
+   - Figure 2, MAE by horizon and information set.
+   - Figure 3, the TVP coefficient path, before and after the nonlinear design.
+   - Figure 4 (PLANNED), interval coverage against nominal for Gaussian, split-conformal and ACI intervals.
+   - Figure 5 (PLANNED), forecasts around several origins, including a cold snap (February 2021, Winter Storm Uri, in validation).
+   - Table 1, the main comparison; Table 2, intervals; Table 3 (PLANNED), the test-period results.
+   - Each with a caption, units and a one-line reading.
+4. **Limitations and response to feedback.**
+   - Data and benchmark limits: final-vintage data rather than first prints; holiday release dates; the approximate five-year average; no access to the paid analyst consensus.
+   - Model limits: no supply, LNG or power-burn inputs; a CONUS weather aggregate rather than regional weather.
+   - A table mapping each reviewer recommendation to the action taken. **Unfinished work is labelled with a completion plan.**
+5. **Reproducibility and AI disclosure.**
+   - The repository, `python -m natgas.fetch`, `run_validation.py`, `make_figures.py` and the test runner.
+   - All data are public domain, so raw files are fetched by script rather than committed.
+   - A statement of AI use (below) and what was personally checked.
+
+## 7. Sub-agent orchestration with the ML4TS prompt cards
+
+Each stage runs as a sub-agent given one card, filled with this project's placeholders. Its output must be a file in `results/` or `docs/audit/` that the next stage can check. Auditors are independent: they get the artifacts and the card, not the author's reasoning.
+
+| Stage | Card(s) | Agent role | Input | Output |
+|---|---|---|---|---|
+| 0. Leakage review of this plan | 1.3 | Skeptical reviewer | `docs/PLAN.md`, `natgas/info.py` | Leakage findings |
+| 1. Visual and structural audit | 2.1, 2.4 | Analyst | Training-period series only | Plots and findings, train period only |
+| 2. Decomposition and transformations | 2.2, 2.3 | Analyst | Training period | STL summary; transform choice (Δ has no Box–Cox, since it takes negative values) |
+| 3. Dependence and stationarity | 3.1, 3.2, 3.3, 3.5 | Diagnostic analyst | Training Δ and OLS residuals | ACF/PACF and stationarity verdict, which informs candidate 4 and the residual AR term |
+| 4. ARIMA/SARIMA baseline | 4.1 | Forecasting analyst | Same cases | One more credible univariate baseline for Table 1 |
+| 5. State-space identification | 5.1, 6.1 | Time-series analyst | `natgas/models.py` | TVP and `tvp_nl` fits, convergence, innovations, impulse responses |
+| 6. Evaluation contract (freeze) | 7.1 | Evaluation designer | This plan | Frozen contract signed before test |
+| 7. Backtest construction check | 7.2 | Validation engineer | `natgas/backtest.py`, forecast table | Origin and refit audit |
+| 8. Metric audit | 7.3 | Metric evaluator | Score tables | Metric recomputation |
+| 9. Interval evaluation | 7.4 | Probabilistic evaluator | Coverage table, conformal runs | Figure 4, Table 2 |
+| 10. Baseline-relative report | 7.6 | Independent reviewer | Frozen workflows | Recommendation |
+| 11. End-to-end audit | 7.7 | Audit lead | Everything | Pass/fail audit table, revised conclusion |
+
+Card 7.5 (return, volatility and tail-risk evaluation) applies only if the Henry Hub price extension is pursued.
+Cards 1.1, 1.2, 1.4 (opening analysis) and 3.4 (a teaching simulation) are covered by stages 1–3, or not needed.
+
+**Run first (this planning round): DONE.** Stage 11 (Card 7.7) ran on the preliminary outputs; see §5b. **Next:** apply the §5b fixes, then stage 6 (Card 7.1) to freeze the contract in a commit, then stages 1–5 and 7–10, and rerun stage 11 before the test is opened.
+
+## 8. AI disclosure (draft)
+
+Claude (Anthropic), working through Claude Code, did the following:
+- located the course materials and extracted the prompt cards;
+- wrote the data loaders, backtest, models, tests and figures;
+- ran the validation backtest;
+- drafted this plan;
+- ran sub-agent audits using the course prompt cards.
+
+To be checked personally by the author before submission:
+- the EIA and CPC series definitions against the source pages;
+- the release-timing assumptions;
+- a hand recomputation of several forecast rows and metric contributions;
+- the audit findings;
+- every claim in §5 against `results/*.csv`.
