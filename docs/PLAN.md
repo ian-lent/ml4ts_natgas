@@ -1,5 +1,7 @@
 # Forecasting the weekly U.S. natural gas storage report: a weather-input state-space approach
 
+Progress against the course requirements: [docs/SCOPE_REVIEW.md](SCOPE_REVIEW.md).
+
 Planning document, written 2026-11-30. Status labels used throughout: **DONE** (run, result on disk), **PRELIMINARY**
 (run on validation only, may change), **PLANNED** (not run; no result exists).
 
@@ -245,13 +247,12 @@ The paper follows the course's five required parts.
    - Seasonal and extreme-week breakdowns.
    - DM tests.
    - Validation results and the single final-test run kept in separate tables.
-   - A robustness check across refit cadences (annual against quarterly) and climatology windows (10 against 15 years).
-   - A block-bootstrap confidence interval on MAE differences.
+   - The contract §7 sensitivity checks only: the lag-2 run (done), `avg5_52` disclosure (done), and a block bootstrap on MAE differences (not yet run). The refit-cadence and climatology-window checks in an earlier draft are dropped: they are not in the contract (see docs/SCOPE_REVIEW.md).
 3. **Principal figures and tables.**
    - Figure 1, the data.
    - Figure 2, MAE by horizon and information set.
    - Figure 3, the TVP coefficient path, before and after the nonlinear design.
-   - Figure 4 (PLANNED), interval coverage against nominal for Gaussian, split-conformal and ACI intervals.
+   - Figure 4 (DONE), interval coverage against nominal for Gaussian, split-conformal and ACI intervals.
    - Figure 5 (PLANNED), forecasts around several origins, including a cold snap (February 2021, Winter Storm Uri, in validation).
    - Table 1, the main comparison; Table 2, intervals; Table 3 (PLANNED), the test-period results.
    - Each with a caption, units and a one-line reading.
