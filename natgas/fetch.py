@@ -16,7 +16,7 @@ CPC_URL = "https://ftp.cpc.ncep.noaa.gov/htdocs/degree_days/weighted/daily_data/
 # Lower 48 and the five EIA storage regions (EIA's own codes; R33 is South Central, R34 Mountain, R35 Pacific).
 EIA_CODES = [f"NW2_EPG0_SWO_{r}_BCF" for r in ("R48", "R31", "R32", "R33", "R34", "R35")]
 CPC_FILES = ("UtilityGas.Heating", "Population.Cooling", "Population.Heating")
-YEARS = range(2009, 2027)
+YEARS = range(2007, 2027)  # climatology for the 2017 warm-up origins needs 2007 onward
 
 
 def _get(url: str, path: str) -> None:

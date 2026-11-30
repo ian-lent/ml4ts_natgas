@@ -208,10 +208,32 @@ seasonal-naive MAE) is 40.58 Bcf.
 - **Release-calendar subgroup.** Holiday-rule weeks are harder for most models (for example `tvp_nl` 22.1 against 13.8 on regular weeks). The rule-dated sample is small, so this is not a conclusion.
 
 **Next.**
-1. Implement `split_conformal` and `aci` exactly as frozen.
+1. ~~Implement `split_conformal` and `aci`~~: DONE, see §5d.
 2. Decide whether to amend §5.5.
 3. Start the prospective holdout (forecasts committed before each Thursday release).
 4. Open the test once.
+
+## 5d. Conformal intervals (DONE, 2026-11-30, under contract §4 and Amendment 1, committed f666dba before any interval result)
+
+`natgas/intervals.py` (5 tests), `run_intervals.py`, `results/validation_interval*.csv`, `results/validation_aci_gamma.csv`, Figure 4.
+- **Calibration pool.** Up to the 104 most recent reported cases of the same model and horizon, seeded by a warm-up rolling backtest on targets in 2018–2019 (`results/warmup_forecasts.csv`). The warm-up needed CPC weather from 2007, which was fetched; it changes no validation input.
+- **Data quality.** No validation case lacked an interval, and the cap never bound.
+
+**Table 3. 80 % interval coverage on validation (209 cases per cell), weather models under `observed_plus_normal`.**
+
+| Method | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| Gaussian (model SD) | 0.71–0.81 | 0.52–0.65 | 0.58–0.63 |
+| Split conformal | 0.79–0.82 | 0.79–0.84 | 0.78–0.84 |
+| ACI (best γ) | 0.80–0.82 | 0.79–0.83 | 0.79–0.83 |
+
+**What it shows.**
+- **Conformal intervals restore calibration at h ≥ 2.** They also lower the interval score there. For example, `ols` at h = 2 goes from 157.6 to 143.9 at 80 % and from 334.8 to 243.5 at 95 %.
+- **ACI adds little over split conformal.** The best γ is usually the smallest on the grid (0.005), so validation shows no regime shift that the adaptive update needs to chase. That is a negative result for the adaptive method, and a valid one.
+
+**Selection (§5.6, 80 % interval score).**
+- **h = 1.** The selected point model is `tvp_nl`, and the rule picks its **Gaussian** interval (score 67.6 against 70.9 split and 70.8 ACI) even though it covers only 0.74. The interval score accepts the narrower interval's misses. Coverage against nominal is reported alongside, as Card 7.4 requires, so the under-coverage is not hidden.
+- **h = 2 and 4.** The selected point model is `arima_fourier`, which is not a weather model. Contract §4 therefore puts only its Gaussian interval in scope: coverage 0.87 / 0.86, so over-wide, with scores 144.2 / 143.1. As an extension outside the contract's scope, split conformal on the ARIMA would score 140.4 / 141.3 at coverage 0.80 / 0.79. It is reported but not selectable.
 
 ## 6. Outline of the remaining paper sections
 

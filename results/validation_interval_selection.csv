@@ -1,0 +1,6 @@
+model,h,level,method,in_contract_scope,n,missing,capped,coverage,width,interval_score,note
+tvp_nl,1,0.8,gauss,True,209,0,0,0.7416267942583732,36.90805673736275,67.60064898897564,selected under §5.6
+arima_fourier,2,0.8,gauss,False,209,0,0,0.8660287081339713,100.33322161007733,144.19770329610867,selected under §5.6
+arima_fourier,2,0.8,split_conformal,False,209,0,0,0.8038277511961722,81.02293483172214,140.41925330754754,"extension, not selectable (outside §4 scope)"
+arima_fourier,4,0.8,gauss,False,209,0,0,0.861244019138756,101.0984280398666,143.10864837708166,selected under §5.6
+arima_fourier,4,0.8,split_conformal,False,209,0,0,0.784688995215311,80.64239707953502,141.29314955540883,"extension, not selectable (outside §4 scope)"

@@ -86,3 +86,28 @@ for ax, nl, label in ((axes[0], False, "linear design (tvp)"), (axes[1], True, "
 fig.suptitle("Figure 3. Filtered HDD state (variances fit 2010-2019; 95% state band; dashed = start of validation)", fontsize=10)
 fig.tight_layout()
 fig.savefig("figures/fig3_tvp_hdd_path.png", dpi=150)
+
+# Figure 4: 80 % interval coverage on validation, Gaussian vs conformal, per weather model and horizon.
+iv = pd.read_csv("results/validation_intervals.csv")
+gam = pd.read_csv("results/validation_aci_gamma.csv")
+models = ["ols", "ols_ar1", "ols_nl", "tvp", "tvp_nl"]
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
+for ax, h in zip(axes, (1, 2, 4)):
+    sel = iv[(iv.h == h) & (iv.level == 0.8)]
+    g = gam[(gam.h == h) & (gam.level == 0.8)].set_index("model")
+    series = {"Gaussian (model SD)": [sel[(sel.model == m) & (sel.method == "gauss")]["coverage"].item() for m in models],
+              "Split conformal": [sel[(sel.model == m) & (sel.method == "split_conformal")]["coverage"].item() for m in models],
+              "ACI (best gamma)": [g.loc[m, "coverage"] for m in models]}
+    for i, (label, vals) in enumerate(series.items()):
+        ax.bar(np.arange(len(models)) + (i - 1) * 0.27, vals, 0.27, label=label)
+    ax.axhline(0.8, color="k", lw=0.8, ls="--")
+    ax.set_xticks(np.arange(len(models)), models, rotation=30, fontsize=8)
+    ax.set_ylim(0.4, 1.0)
+    ax.set_title(f"h = {h}", fontsize=10)
+axes[0].set_ylabel("Empirical coverage (nominal 0.80, dashed)")
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, fontsize=8, frameon=False, loc="lower center", ncol=3)
+fig.suptitle("Figure 4. Validation coverage of 80% intervals (209 cases per cell; weather information: observed + normal)", fontsize=10)
+fig.tight_layout()
+fig.subplots_adjust(bottom=0.27)
+fig.savefig("figures/fig4_interval_coverage.png", dpi=150)
