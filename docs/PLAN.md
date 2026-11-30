@@ -237,6 +237,44 @@ seasonal-naive MAE) is 40.58 Bcf.
 - **h = 1.** The selected point model is `tvp_nl`, and the rule picks its **Gaussian** interval (score 67.6 against 70.9 split and 70.8 ACI) even though it covers only 0.74. The interval score accepts the narrower interval's misses. Coverage against nominal is reported alongside, as Card 7.4 requires, so the under-coverage is not hidden.
 - **h = 2 and 4.** The selected point model is `arima_fourier`, which is not a weather model. Contract §4 therefore puts only its Gaussian interval in scope: coverage 0.87 / 0.86, so over-wide, with scores 144.2 / 143.1. As an extension outside the contract's scope, split conformal on the ARIMA would score 140.4 / 141.3 at coverage 0.80 / 0.79. It is reported but not selectable.
 
+## 5e. Final test, opened once (DONE, 2026-11-30)
+
+The test was opened with `run_test.py --open`, whose statistics were committed before it ran (68a8bf8). Targets run from 2024-01-05 to 2026-11-20: 151 weeks per horizon. Full output is in `results/test_*.csv` and `results/test_run_log.txt`. The contract is unchanged.
+
+**Table 4. Test MAE (Bcf).** Weather models use `observed_plus_normal`.
+
+| Model | h = 1 | h = 2 | h = 4 |
+|---|---|---|---|
+| avg5 (calendar-aligned) | 31.37 | 31.37 | 31.37 |
+| arima_fourier (no weather) | 29.70 | 32.62 *(selected)* | 32.83 *(selected)* |
+| ols | 19.31 | 33.43 | 33.45 |
+| ols_ar1 | 16.41 | 32.72 | 33.41 |
+| ols_nl | 16.76 | 32.28 | 32.24 |
+| tvp | 16.78 | 32.96 | 37.49 |
+| **tvp_nl** | **13.26** *(selected)* | **30.42** | 31.42 |
+| *tvp_nl, perfect-weather scenario* | *11.64* | *12.97* | *13.91* |
+
+**What the test supports.**
+
+1. **h = 1: the validation-selected `tvp_nl` beats every other model out of sample.**
+   - Against the best non-novel model (`ols_ar1`) it is 3.15 Bcf lower, a 19 % reduction. DM p = 0.0002 (Holm 0.0007); the block-bootstrap 95 % interval of the difference is [−4.88, −1.30].
+   - Against the five-year average it is 18.1 Bcf lower, about 58 % (bootstrap [−26.3, −10.8]).
+   - **How to phrase it under the contract.** §5.3 required significance on validation first, and validation gave Holm p = 0.080. So the contract's "supported" label is **not** met, and these test results do not change that. The defensible statement is: "selected on validation, then evaluated once on an untouched test, where it beats the strongest baseline significantly". It is "established" only if the prospective holdout agrees (§5.4).
+2. **Drift versus error correction (§5.5).** `tvp_nl` beats `ols_nl` (p = 0.0015). Neither half does it alone: `ols_nl` and `tvp` on their own are no better than `ols_ar1` (16.8 against 16.4). Only the combination of a nonlinear weather response with drifting coefficients is better. The §5.5 flaw (no `ols_nl` + AR(1) comparator) still stands, so the gain cannot be attributed to drift alone.
+3. **h ≥ 2: no model reliably beats the five-year average without a weather forecast.**
+   - The selected `arima_fourier` is 1.25 Bcf (h = 2) and 1.46 Bcf (h = 4) *worse* than `avg5`. Both bootstrap intervals include 0.
+   - `tvp_nl` is significantly better than `ols_ar1` at h = 2 on test (Holm p = 0.019). It was worse on validation, so the sign does not replicate, and per §5.4 this is **not** a finding.
+   - The perfect-weather scenario puts MAE at about 13–14 Bcf. Weather forecasts are the missing input; model structure is not.
+4. **The test period is harder at h ≥ 2.** Every model's h ≥ 2 MAE rises from about 27 to about 32 Bcf. The five-year average does not degrade (31.4 on test against 29.5 on validation). The no-weather models lose their small validation edge.
+5. **Intervals.**
+   - Conformal coverage holds out of sample: 0.76–0.84 at 80 % and 0.94–0.97 at 95 %, for every weather model and horizon.
+   - Gaussian intervals under-cover again at h ≥ 2 (0.52–0.61 at 80 %).
+   - The selected intervals: `tvp_nl` Gaussian at h = 1 covers 0.77 / 0.94. `arima_fourier` Gaussian covers 0.85 / 0.89 at h = 2 and 0.81 / 0.89 at h = 4, so under-covers at 95 %.
+6. **Stress weeks (January 2024 and January 2025 cold).** At h = 1, `tvp_nl` misses by 26.9 and 37.8 Bcf, against 69.8 and 78.9 for the five-year average. At h ≥ 2 every model misses by 65–93 Bcf in those weeks.
+7. **Lag-2 sensitivity.** If weather arrives a day later, `tvp_nl` at h = 1 goes from 13.26 to 16.02 Bcf (+2.8, against +1.6 on validation). It stays the best h = 1 model.
+
+**Protocol detail (applies equally to validation and test).** For the first h − 1 targets of each period, `run` refits at its first processed origin, in the preceding December, rather than at the first origin of the calendar year. This affects at most 3 targets per horizon. It is disclosed, not changed.
+
 ## 6. Outline of the remaining paper sections
 
 The paper follows the course's five required parts.
