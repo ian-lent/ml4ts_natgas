@@ -275,6 +275,33 @@ The test was opened with `run_test.py --open`, whose statistics were committed b
 
 **Protocol detail (applies equally to validation and test).** For the first h − 1 targets of each period, `run` refits at its first processed origin, in the preceding December, rather than at the first origin of the calendar year. This affects at most 3 targets per horizon. It is disclosed, not changed.
 
+## 5f. Residual and innovation diagnostics; Figures 5 and 6 (DONE, 2026-11-30)
+
+`run_diagnostics.py` produces `results/diagnostics_out_of_sample.csv`, `results/diagnostics_in_sample.csv`, `figures/fig5_stress_forecasts.png` and `figures/fig6_error_diagnostics.png`. It is a descriptive analysis of saved forecasts and training fits: nothing is selected, and the test is not re-run. Cards 4.1 and 5.1.
+
+**Out-of-sample errors** (`tvp_nl`, `ols_ar1`, `arima_fourier`, `avg5`; validation and test separately).
+- **No bias.** At every horizon, |HAC t| ≤ 1.5 for the mean error.
+- **Efficient at h = 1.** In the Mincer–Zarnowitz regression the slope is 0.97–1.03 and the joint test of (a = 0, b = 1) has p ≥ 0.18 for every model and period. The exception is `tvp_nl` on validation at h = 2 and h = 4, with slope 0.90 / 0.87 and p = 0.041 / 0.006: its longer-horizon forecasts are too extreme. This does not recur on test (p = 0.68 / 0.95).
+- **Heavy tails everywhere.** Excess kurtosis is 1.5–5.6 and every Jarque–Bera p is below 0.001. This is why Gaussian intervals misstate the tails, and it supports the distribution-free conformal intervals (§5d).
+- **Autocorrelation at h = 1.**
+  - `tvp_nl` errors are close to white noise: Ljung–Box p = 0.19 / 0.08 / 0.84 at lags 4 / 13 / 52 on validation, and 0.15 / 0.41 / 0.03 on test.
+  - `ols_ar1` keeps some structure (validation lag 13, p = 0.006; test lag 4, p = 0.021).
+  - `avg5` errors are strongly autocorrelated (lag 4, p ≤ 0.006), as expected from a forecast that ignores current conditions.
+  - Figure 6 shows ACF spikes of about 0.17 at lags 11–12 for both weather models. With 26 lags plotted, one or two exceedances are expected by chance, so this is noted, not interpreted.
+
+**In-sample, training 2010–2019.**
+- **TVP innovations are well scaled.** Standardized one-step innovations have variance 0.99 for both TVP models: the predictive variance matches the one-step errors.
+- **But they are not white.**
+  - `tvp_nl` has Ljung–Box p < 0.001 at lags 13 and 52; `tvp` has p = 0.023 at lag 13 and < 0.001 at lag 52. An annual pattern is left unmodelled, beyond the two Fourier pairs.
+  - The ARIMA residuals are white (p = 0.94 / 0.24 / 0.80) but heavy-tailed.
+  - The static regression's residuals have lag-1 autocorrelation 0.51. This is what makes the AR(1) error correction worth roughly 3.5 Bcf at h = 1.
+
+**The largest misses (Figure 5 and the forecast table).** Three of the eight largest `tvp_nl` h = 1 errors across validation and test are **Christmas weeks**: weeks ending 2021-12-31 (+66 Bcf), 2022-12-30 (+57) and 2023-12-29 (+60). Each time the forecast called for a far larger withdrawal than EIA reported. That points to a holiday drop in industrial and commercial demand, which the weather and Fourier terms do not capture.
+- The largest error overall is the week ending 2025-01-10 (−78 Bcf), a cold blast whose origin (the 2025-01-08 holiday-shifted release) had only 5 observed days.
+- **Limitation.** There is no holiday-demand term. Adding one now would be a post-test change, so it can be judged only on the prospective holdout.
+
+**Figure 5.** One-week-ahead forecasts against EIA's reported change through four stress windows (Winter Storm Uri and summer 2022 in validation; January 2024 and January 2025 in test), each point from a separate origin. `tvp_nl` follows the cold-snap swings that the five-year average misses entirely. The conformal band is wider than the Gaussian band in summer, which is where the Gaussian band under-covers.
+
 ## 6. Outline of the remaining paper sections
 
 The paper follows the course's five required parts.
@@ -291,8 +318,8 @@ The paper follows the course's five required parts.
    - Figure 2, MAE by horizon and information set.
    - Figure 3, the TVP coefficient path, before and after the nonlinear design.
    - Figure 4 (DONE), interval coverage against nominal for Gaussian, split-conformal and ACI intervals.
-   - Figure 5 (PLANNED), forecasts around several origins, including a cold snap (February 2021, Winter Storm Uri, in validation).
-   - Table 1, the main comparison; Table 2, intervals; Table 3 (PLANNED), the test-period results.
+   - Figure 5 (DONE), forecasts around stress periods (Uri, summer 2022, January 2024, January 2025). Figure 6 (DONE), error diagnostics.
+   - Table 1, the main comparison; Table 2, intervals; Table 3, conformal coverage; Table 4 (DONE), the test-period results.
    - Each with a caption, units and a one-line reading.
 4. **Limitations and response to feedback.**
    - Data and benchmark limits: final-vintage data rather than first prints; holiday release dates; the approximate five-year average; no access to the paid analyst consensus.
