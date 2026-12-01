@@ -1,0 +1,3 @@
+sample,n,tvp_nl_mae,ols_ar1_mae,p,status
+all,209,14.08594770460104,15.522740484417003,0.03988133536263505,"POST-TEST exploratory, not a contract result"
+without 2021-06-11,208,13.896076289643032,15.30989994467494,0.04419009437121879,"POST-TEST exploratory, not a contract result"

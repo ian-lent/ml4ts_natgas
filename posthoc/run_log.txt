@@ -1,0 +1,271 @@
+== lag2_inference
+period   n  tvp_nl_mae  ols_ar1_mae    diff  dm_stat      p  boot_lo  boot_hi  tvp_nl_gauss80_coverage
+  test 151     16.0237      18.7461 -2.7224  -3.9168 0.0001    -4.16  -1.3205                   0.6755
+== by_period
+         period     by      group   n  mean_diff   dm_p
+     validation   year       2020  52    -0.7602 0.5692
+     validation   year       2021  53    -1.7987 0.2664
+     validation   year       2022  52    -0.6237 0.6749
+     validation   year       2023  52    -2.5577 0.0455
+     validation season  injection 123    -1.6431 0.0340
+     validation season withdrawal  86    -1.1417 0.3835
+     validation    all        all 209    -1.4368 0.0399
+           test   year       2024  52    -2.7368 0.0867
+           test   year       2025  52    -3.5078 0.0141
+           test   year       2026  47    -3.2017 0.0254
+           test season  injection  92    -2.1794 0.0142
+           test season withdrawal  59    -4.6559 0.0050
+           test    all        all 151    -3.1470 0.0002
+validation+test    all     pooled 360    -2.1541 0.0001
+== stress_full
+ h         model  n      mae     period        window
+ 1 arima_fourier  5  76.4335 validation      uri_2021
+ 1          avg5  5  81.6400 validation      uri_2021
+ 1       avg5_52  5  86.6000 validation      uri_2021
+ 1           ols  5  40.3808 validation      uri_2021
+ 1       ols_ar1  5  39.4224 validation      uri_2021
+ 1        ols_nl  5  30.7964 validation      uri_2021
+ 1   persistence  5  94.8000 validation      uri_2021
+ 1        snaive  5  70.4000 validation      uri_2021
+ 1           tvp  5  38.3959 validation      uri_2021
+ 1        tvp_nl  5  24.0233 validation      uri_2021
+ 2 arima_fourier  5  78.6136 validation      uri_2021
+ 2          avg5  5  81.6400 validation      uri_2021
+ 2       avg5_52  5  86.6000 validation      uri_2021
+ 2           ols  5  76.7445 validation      uri_2021
+ 2       ols_ar1  5  79.9742 validation      uri_2021
+ 2        ols_nl  5  75.7312 validation      uri_2021
+ 2   persistence  5 136.0000 validation      uri_2021
+ 2        snaive  5  70.4000 validation      uri_2021
+ 2           tvp  5  79.8744 validation      uri_2021
+ 2        tvp_nl  5  70.8017 validation      uri_2021
+ 4 arima_fourier  5  71.8819 validation      uri_2021
+ 4          avg5  5  81.6400 validation      uri_2021
+ 4       avg5_52  5  86.6000 validation      uri_2021
+ 4           ols  5  76.7445 validation      uri_2021
+ 4       ols_ar1  5  76.1380 validation      uri_2021
+ 4        ols_nl  5  75.7312 validation      uri_2021
+ 4   persistence  5 102.0000 validation      uri_2021
+ 4        snaive  5  70.4000 validation      uri_2021
+ 4           tvp  5  69.1352 validation      uri_2021
+ 4        tvp_nl  5  62.7498 validation      uri_2021
+ 1 arima_fourier 38  33.4744 validation freeport_2022
+ 1          avg5 38  40.2526 validation freeport_2022
+ 1       avg5_52 38  44.5526 validation freeport_2022
+ 1           ols 38  22.0965 validation freeport_2022
+ 1       ols_ar1 38  17.7346 validation freeport_2022
+ 1        ols_nl 38  21.4717 validation freeport_2022
+ 1   persistence 38  38.9211 validation freeport_2022
+ 1        snaive 38  49.0263 validation freeport_2022
+ 1           tvp 38  18.3920 validation freeport_2022
+ 1        tvp_nl 38  16.4401 validation freeport_2022
+ 2 arima_fourier 38  38.2044 validation freeport_2022
+ 2          avg5 38  40.2526 validation freeport_2022
+ 2       avg5_52 38  44.5526 validation freeport_2022
+ 2           ols 38  36.6730 validation freeport_2022
+ 2       ols_ar1 38  35.8483 validation freeport_2022
+ 2        ols_nl 38  37.5132 validation freeport_2022
+ 2   persistence 38  58.4211 validation freeport_2022
+ 2        snaive 38  49.0263 validation freeport_2022
+ 2           tvp 38  37.4393 validation freeport_2022
+ 2        tvp_nl 38  34.9517 validation freeport_2022
+ 4 arima_fourier 38  37.6871 validation freeport_2022
+ 4          avg5 38  40.2526 validation freeport_2022
+ 4       avg5_52 38  44.5526 validation freeport_2022
+ 4           ols 38  36.3790 validation freeport_2022
+ 4       ols_ar1 38  36.3553 v
+== boot_vs_avg5
+period  h   model reference  mae_diff  boot_lo  boot_hi
+  test  1     ols      avg5  -12.0562 -19.9638  -4.3074
+  test  1 ols_ar1      avg5  -14.9591 -21.9966  -8.2992
+  test  1  ols_nl      avg5  -14.6089 -22.7973  -6.4664
+  test  1     tvp      avg5  -14.5893 -21.6902  -8.4300
+  test  1  tvp_nl      avg5  -18.1061 -25.6867 -10.2072
+== skill_vs_climreg
+    period  h         model                 info     mae  skill_vs_ols_normal
+validation  1 arima_fourier                 none 25.4151               0.0674
+validation  1          avg5                 none 29.4756              -0.0816
+validation  1       avg5_52                 none 31.2823              -0.1479
+validation  1           ols observed_plus_normal 19.0808               0.2999
+validation  1       ols_ar1 observed_plus_normal 15.5227               0.4304
+validation  1        ols_nl observed_plus_normal 17.6869               0.3510
+validation  1   persistence                 none 32.3732              -0.1879
+validation  1        snaive                 none 37.6172              -0.3803
+validation  1           tvp observed_plus_normal 15.3634               0.4363
+validation  1        tvp_nl observed_plus_normal 14.0859               0.4831
+validation  2 arima_fourier                 none 27.0722               0.0085
+validation  2          avg5                 none 29.4756              -0.0795
+validation  2       avg5_52                 none 31.2823              -0.1457
+validation  2           ols observed_plus_normal 27.3053               0.0000
+validation  2       ols_ar1 observed_plus_normal 26.7701               0.0196
+validation  2        ols_nl observed_plus_normal 27.3431              -0.0014
+validation  2   persistence                 none 42.3254              -0.5501
+validation  2        snaive                 none 37.6172              -0.3777
+validation  2           tvp observed_plus_normal 27.6928              -0.0142
+validation  2        tvp_nl observed_plus_normal 27.8238              -0.0190
+validation  4 arima_fourier                 none 27.0724               0.0046
+validation  4          avg5                 none 29.4756              -0.0837
+validation  4       avg5_52                 none 31.2823              -0.1502
+validation  4           ols observed_plus_normal 27.1980               0.0000
+validation  4       ols_ar1 observed_plus_normal 27.0834               0.0042
+validation  4        ols_nl observed_plus_normal 27.2254              -0.0010
+validation  4   persistence                 none 58.3062              -1.1438
+validation  4        snaive                 none 37.6172              -0.3831
+validation  4           tvp observed_plus_normal 30.2415              -0.1119
+validation  4        tvp_nl observed_plus_normal 29.2463              -0.0753
+      test  1 arima_fourier                 none 29.6977               0.1075
+      test  1          avg5                 none 31.3709               0.0572
+      test  1       avg5_52                 none 31.5179               0.0528
+      test  1           ols observed_plus_normal 19.3147               0.4196
+      test  1       ols_ar1 observed_plus_normal 16.4118               0.5068
+      test  1        ols_nl observed_plus_normal 16.7620               0.4963
+      test  1   persistence                 none 37.0464              -0.1133
+      test  1        snaive         
+== dm_bandwidth
+    period        comparison  h  nw_lag  p_normal
+validation tvp_nl vs ols_ar1  1       0    0.0515
+validation tvp_nl vs ols_ar1  1       1    0.0382
+validation tvp_nl vs ols_ar1  1       2    0.0378
+validation tvp_nl vs ols_ar1  1       3    0.0319
+validation tvp_nl vs ols_ar1  1       4    0.0346
+validation tvp_nl vs ols_ar1  1       5    0.0344
+validation tvp_nl vs ols_ar1  1       6    0.0348
+validation tvp_nl vs ols_ar1  1       7    0.0312
+validation tvp_nl vs ols_ar1  1       8    0.0283
+validation tvp_nl vs ols_ar1  1       9    0.0249
+validation tvp_nl vs ols_ar1  1      10    0.0234
+validation tvp_nl vs ols_ar1  1      11    0.0217
+validation tvp_nl vs ols_ar1  1      12    0.0198
+validation tvp_nl vs ols_ar1  1      13    0.0176
+validation  tvp_nl vs ols_nl  1       0    0.0006
+validation  tvp_nl vs ols_nl  1       1    0.0007
+validation  tvp_nl vs ols_nl  1       2    0.0007
+validation  tvp_nl vs ols_nl  1       3    0.0004
+validation  tvp_nl vs ols_nl  1       4    0.0004
+validation  tvp_nl vs ols_nl  1       5    0.0004
+validation  tvp_nl vs ols_nl  1       6    0.0004
+validation  tvp_nl vs ols_nl  1       7    0.0005
+validation  tvp_nl vs ols_nl  1       8    0.0005
+validation  tvp_nl vs ols_nl  1       9    0.0005
+validation  tvp_nl vs ols_nl  1      10    0.0005
+validation  tvp_nl vs ols_nl  1      11    0.0004
+validation  tvp_nl vs ols_nl  1      12    0.0004
+validation  tvp_nl vs ols_nl  1      13    0.0003
+      test tvp_nl vs ols_ar1  1       0    0.0001
+      test tvp_nl vs ols_ar1  1       1    0.0001
+      test tvp_nl vs ols_ar1  1       2    0.0002
+      test tvp_nl vs ols_ar1  1       3    0.0002
+      test tvp_nl vs ols_ar1  1       4    0.0003
+      test tvp_nl vs ols_ar1  1       5    0.0004
+      test tvp_nl vs ols_ar1  1       6    0.0004
+      test tvp_nl vs ols_ar1  1       7    0.0003
+      test tvp_nl vs ols_ar1  1       8    0.0003
+      test tvp_nl vs ols_ar1  1       9    0.0002
+      test tvp_nl vs ols_ar1  1      10    0.0002
+      test tvp_nl vs ols_ar1  1      11    0.0001
+      test tvp_nl vs ols_ar1  1      12    0.0001
+      test tvp_nl vs ols_ar1  1      13    0.0000
+      test  tvp_nl vs ols_nl  1       0    0.0003
+      test  tvp_nl vs ols_nl  1       1    0.0011
+      test  tvp_nl vs ols_nl  1       2    0.0025
+      test  tvp_nl vs ols_nl  1       3    0.0046
+      test  tvp_nl vs ols_nl  1       4    0.0072
+      test  tvp_nl vs ols_nl  1       5    0.0097
+      test  tvp_nl vs ols_nl  1       6    0.0120
+      test  tvp_nl vs ols_nl  1       7    0.0137
+      test  tvp_nl vs ols_nl  1       8    0.0150
+      test  tvp_nl vs ols_nl  1       9    0.0155
+      test  tvp_nl vs ols_nl  1      10    0.0154
+      test  tvp_nl vs ols_nl  1      11    0.0149
+      test  tvp_nl vs ols_nl  1      12    0.0140
+      test  tvp_nl vs ols_nl  1      13    0.0130
+== drop_2021_06_11
+            sample   n  tvp_nl_mae  ols_ar1_mae      p
+               all 209     14.0859      15.5227 0.0399
+without 2021-06-11 208     13.8961      15.3099 0.0442
+== coverage_by_season
+    period   model  h  level                method     season   n  coverage
+validation     ols  1   0.80       split_conformal  injection 123    0.8699
+validation     ols  1   0.80       split_conformal withdrawal  86    0.7209
+validation     ols  1   0.80      gauss_deployable  injection 123    0.7724
+validation     ols  1   0.80      gauss_deployable withdrawal  86    0.6163
+validation     ols  1   0.80 gauss_perfect_weather  injection 123    0.7967
+validation     ols  1   0.80 gauss_perfect_weather withdrawal  86    0.6860
+validation     ols  1   0.95       split_conformal  injection 123    0.9593
+validation     ols  1   0.95       split_conformal withdrawal  86    0.9302
+validation     ols  1   0.95      gauss_deployable  injection 123    0.9431
+validation     ols  1   0.95      gauss_deployable withdrawal  86    0.8837
+validation     ols  1   0.95 gauss_perfect_weather  injection 123    0.9431
+validation     ols  1   0.95 gauss_perfect_weather withdrawal  86    0.9070
+validation     ols  2   0.80       split_conformal  injection 123    0.9350
+validation     ols  2   0.80       split_conformal withdrawal  86    0.5930
+validation     ols  2   0.80      gauss_deployable  injection 123    0.7724
+validation     ols  2   0.80      gauss_deployable withdrawal  86    0.4186
+validation     ols  2   0.80 gauss_perfect_weather  injection 123    0.7967
+validation     ols  2   0.80 gauss_perfect_weather withdrawal  86    0.6860
+validation     ols  2   0.95       split_conformal  injection 123    1.0000
+validation     ols  2   0.95       split_conformal withdrawal  86    0.8953
+validation     ols  2   0.95      gauss_deployable  injection 123    0.9106
+validation     ols  2   0.95      gauss_deployable withdrawal  86    0.5581
+validation     ols  2   0.95 gauss_perfect_weather  injection 123    0.9431
+validation     ols  2   0.95 gauss_perfect_weather withdrawal  86    0.9070
+validation     ols  4   0.80       split_conformal  injection 123    0.9350
+validation     ols  4   0.80       split_conformal withdrawal  86    0.5814
+validation     ols  4   0.80      gauss_deployable  injection 123    0.7724
+validation     ols  4   0.80      gauss_deployable withdrawal  86    0.4186
+validation     ols  4   0.80 gauss_perfect_weather  injection 123    0.7967
+validation     ols  4   0.80 gauss_perfect_weather withdrawal  86    0.6977
+validation     ols  4   0.95       split_conformal  injection 123    1.0000
+validation     ols  4   0.95       split_conformal withdrawal  86    0.8953
+validation     ols  4   0.95      gauss_deployable  injection 123    0.9106
+validation     ols  4   0.95      gauss_deployable withdrawal  86    0.5581
+validation     ols  4   0.95 gauss_perfect_weather  injection 123    0.9431
+validation     ols  4   0.95 gauss_perfect_weather withdrawal  86    0.8953
+validation ols_ar1  1   0.80       split_conformal  injection 123    0.8618
+validation ols_ar1  1   0.80       split_conformal withdrawal  86    0.7442
+validation ols_ar1  1   0.80      ga
+== refit_2026
+                 fit       nll   q_hdd  h  tvp_nl_test_mae  ols_ar1_test_mae   dm_p  rows_replaced
+frozen_local_optimum 3408.1286  0.6480  1          13.2648           16.4118 0.0002            134
+frozen_local_optimum 3408.1286  0.6480  2          30.4158           32.7240 0.0063            134
+frozen_local_optimum 3408.1286  0.6480  4          31.4164           33.4088 0.0801            134
+      better_optimum 3403.7547 36.1588  1          13.5613           16.4118 0.0007            134
+      better_optimum 3403.7547 36.1588  2          30.3144           32.7240 0.0048            134
+      better_optimum 3403.7547 36.1588  4          31.8954           33.4088 0.2019            134
+== ablation
+    period  weather_lag  h      model reference   n     mae  ref_mae  dm_stat      p
+validation            1  1 ols_nl_ar1    tvp_nl 209 14.3214  14.0859   0.4254 0.6710
+validation            1  1 ols_nl_ar1   ols_ar1 209 14.3214  15.5227  -2.3967 0.0174
+validation            1  1 tvp_nl_int    tvp_nl 209 14.4724  14.0859   0.6775 0.4988
+validation            1  1 tvp_nl_int   ols_ar1 209 14.4724  15.5227  -1.5845 0.1146
+validation            1  2 ols_nl_ar1    tvp_nl 209 26.4301  27.8238  -1.3582 0.1759
+validation            1  2 ols_nl_ar1   ols_ar1 209 26.4301  26.7701  -0.9915 0.3226
+validation            1  2 tvp_nl_int    tvp_nl 209 26.8384  27.8238  -1.2610 0.2087
+validation            1  2 tvp_nl_int   ols_ar1 209 26.8384  26.7701   0.0851 0.9323
+validation            1  4 ols_nl_ar1    tvp_nl 209 26.9560  29.2463  -1.5320 0.1270
+validation            1  4 ols_nl_ar1   ols_ar1 209 26.9560  27.0834  -0.3127 0.7548
+validation            1  4 tvp_nl_int    tvp_nl 209 27.4631  29.2463  -1.3442 0.1803
+validation            1  4 tvp_nl_int   ols_ar1 209 27.4631  27.0834   0.3796 0.7046
+      test            1  1 ols_nl_ar1    tvp_nl 151 14.1282  13.2648   1.7233 0.0869
+      test            1  1 ols_nl_ar1   ols_ar1 151 14.1282  16.4118  -3.9337 0.0001
+      test            1  1 tvp_nl_int    tvp_nl 151 13.4688  13.2648   0.4145 0.6791
+      test            1  1 tvp_nl_int   ols_ar1 151 13.4688  16.4118  -3.5570 0.0005
+      test            1  2 ols_nl_ar1    tvp_nl 151 31.2816  30.4158   1.2631 0.2085
+      test            1  2 ols_nl_ar1   ols_ar1 151 31.2816  32.7240  -3.0451 0.0027
+      test            1  2 tvp_nl_int    tvp_nl 151 31.8883  30.4158   2.1503 0.0331
+      test            1  2 tvp_nl_int   ols_ar1 151 31.8883  32.7240  -0.9685 0.3344
+      test            1  4 ols_nl_ar1    tvp_nl 151 32.1320  31.4164   0.6632 0.5082
+      test            1  4 ols_nl_ar1   ols_ar1 151 32.1320  33.4088  -2.0672 0.0404
+      test            1  4 tvp_nl_int    tvp_nl 151 32.8094  31.4164   1.5265 0.1290
+      test            1  4 tvp_nl_int   ols_ar1 151 32.8094  33.4088  -0.4863 0.6275
+      test            2  1 ols_nl_ar1    tvp_nl 151 16.8887  16.0237   1.9302 0.0555
+      test            2  1 ols_nl_ar1   ols_ar1 151 16.8887  18.7461  -3.7260 0.0003
+      test            2  1 tvp_nl_int    tvp_nl 151 16.7714  16.0237   1.5944 0.1129
+      test            2  1 tvp_nl_int   ols_ar1 151 16.7714  18.7461  -2.7638 0.0064
+      test            2  2 ols_nl_ar1    tvp_nl 151 31.2203  30.4161   1.1701 0.2438
+      test            2  2 ols_nl_ar1   ols_ar1 151 31.2203  32.6823  -3.0950 0.0023
+      test            2  2 tvp_nl_int    tvp_nl 151 31.8216  30.4161   2.0527 0.0418
+      test            2  2 tvp_nl_int   ols_ar1 151 31.8216  32.6823  -0.9993 0.3193
+      test            2  4 ols_nl_ar1    tvp_nl 151 32.1320  31.4164   0.6632 0.5082
+      test            2  4 ols_nl_ar1   ols_ar1 151 32.1320  33.4088  -2.0672 0.0404
+      test            2  

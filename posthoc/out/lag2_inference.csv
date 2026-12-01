@@ -1,0 +1,2 @@
+period,n,tvp_nl_mae,ols_ar1_mae,diff,dm_stat,p,boot_lo,boot_hi,tvp_nl_gauss80_coverage,status
+test,151,16.023673905408998,18.746095447616757,-2.722421542207759,-3.916798130248652,0.00013589057505836166,-4.160035211969419,-1.320470973517627,0.6754966887417219,"POST-TEST exploratory, not a contract result"
