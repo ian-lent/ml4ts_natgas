@@ -143,7 +143,44 @@ Because of this history, validation results are not untouched evidence for the n
 
 **What permits deployment:** a candidate selected under §5 that also holds its sign on the final test. **What permits a claim of novelty:** §5.3 to §5.5.
 
+## Amendment 2: prospective holdout (2026-12-01, committed before the first holdout target is released on 2026-12-03 10:30 ET)
+
+This amendment is post-test. The final test (§6) is closed, and nothing here changes any test result or any frozen row. It
+responds to the multi-agent audit of 2026-12-01 (docs/audit/multi/SYNTHESIS.md, findings S-01, S-02, S-08, S-10).
+
+1. **Weather availability.** Local evidence (three snapshots, docs/audit/multi/) indicates that NOAA CPC posts day D on D+2,
+   not D+1 as §2 assumed. The frozen lag-1 rows (`issued_<origin>.csv`) keep being issued, unchanged, as soon as the day
+   before the release is on file and before the first target is released. They are labelled "lag 1 (assumed posting)".
+   The realistic, deployable rows are issued at **weather lag 2** for every frozen weather model
+   (`issued_amend2_<origin>.csv`, role `frozen_model_lag2`).
+2. **Post-test comparators.** Two models are issued alongside, at lag 2 and, when the day before the release is on file,
+   at lag 1 (role `post_test_comparator`). They are not candidates:
+   - `ols_nl_ar1`: the nonlinear design with the one-week residual correction;
+   - `tvp_nl_int`: the nonlinear design with only the intercept drifting.
+
+   They exist so that the holdout, the only untouched evidence, can test whether `tvp_nl`'s gain is more than nonlinear
+   weather plus error correction.
+3. **When the holdout "agrees" (defined now, before any holdout week is scored).**
+   - The primary holdout comparison is `tvp_nl` against `ols_ar1` at h = 1, weather lag 2.
+   - It is evaluated once, when 87 h = 1 targets have been scored. That is the sample giving 80 % power at the test-sized
+     effect (3.15 Bcf, loss-difference SD ≈ 10 Bcf, two-sided 5 %, weeks treated as independent).
+   - It uses the §5 Diebold–Mariano test.
+   - "Agrees" means the same sign as the test **and** p < 0.05 at n = 87.
+   - Secondary, at the same n: `tvp_nl` against `ols_nl_ar1` and against `tvp_nl_int`, Holm-adjusted over the two.
+   - Before n = 87 the holdout is **descriptive monitoring only**: n, mean loss difference and its sign, with no test and
+     no claim.
+4. **Logging.**
+   - Each fetch appends the fetch time, HTTP Last-Modified and last data day of every raw file to `data/fetch_log.csv`, so
+     the posting lag is measured, not assumed.
+   - Each Amendment 2 issue writes every optimizer start of every Kalman refit (start, nll, θ, success) to
+     `optimizer_issued_amend2_<origin>.csv`.
+   - The frozen optimizer (three Nelder–Mead starts) is unchanged. The local optimum found at the 2026 refit (audit S-08) is
+     disclosed, not corrected.
+5. **Late issue disclosure.** The 2026-11-25 origin's lag-2 and comparator rows are issued on 2026-12-01, six days after that
+   origin and before its first target's release. They use only information through each row's cutoff.
+
 ## Change log
 
 - 2026-11-30: initial freeze.
 - 2026-11-30: Amendment 1 (interval implementation details, §4), committed before any conformal interval was computed. The Gaussian-interval coverage from the post-freeze run was already known; it is what motivated these methods.
+- 2026-12-01: Amendment 2 (prospective holdout: lag-2 rows, post-test comparators, a defined "agrees" rule at n = 87, posting-time and optimizer logging). Post-test; changes no test result.

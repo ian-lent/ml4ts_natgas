@@ -4,9 +4,9 @@ set, natgas.info).
 
 Baselines
   persistence   the last reported change
-  snaive        the change in the same week a year earlier (target - 52 weeks)
-  avg5          the mean change in the same week over the previous five years (the industry's "five-year average" benchmark,
-                approximated by stepping back 52 weeks at a time)
+  snaive        the change in the reported week ending nearest the same calendar date one year earlier
+  avg5          the mean change in the reported weeks ending nearest the same calendar date in each of the previous five
+                years (the industry's "five-year average" benchmark; same_date_history)
   avg5_52       the same with 52-week steps (the preliminary version; it drifts ~1.25 days a year, kept only for disclosure)
   arima_fourier ARIMA(p,0,q) errors on a constant and two annual Fourier pairs, no weather (Card 4.1; seasonal period 52 is
                 handled by Fourier terms, the standard choice for weekly data). Order chosen by AIC on training data only.
@@ -116,6 +116,7 @@ def kalman(X: np.ndarray, y: np.ndarray, q: np.ndarray, r: float, burn: int):
 class TVP:
     name = "tvp"
     nonlinear = False
+    drift_states = TVP_STATES
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "TVP":
         k = X.shape[1]
@@ -123,20 +124,22 @@ class TVP:
 
         def nll(theta):
             q = np.zeros(k)
-            q[:TVP_STATES] = np.exp(theta[1:])
+            q[:self.drift_states] = np.exp(theta[1:])
             return -kalman(X, y, q, np.exp(theta[0]), burn)[0]
 
-        start = np.array([np.log(np.var(y) / 4), np.log(1.0), np.log(1.0), np.log(1.0)])
+        start = np.r_[np.log(np.var(y) / 4), np.zeros(self.drift_states)]
         best = None
+        self.starts = []
         for shift in (0.0, -4.0, 4.0):  # several optimizer starts (Card 5.1)
-            res = minimize(nll, start + np.r_[0.0, [shift] * TVP_STATES], method="Nelder-Mead",
+            res = minimize(nll, start + np.r_[0.0, [shift] * self.drift_states], method="Nelder-Mead",
                            options={"maxiter": 4000, "xatol": 1e-4, "fatol": 1e-4})
+            self.starts.append({"start_shift": shift, "nll": float(res.fun), "theta": res.x.tolist(), "success": bool(res.success)})
             if best is None or res.fun < best.fun:
                 best = res
         self.opt = best
         self.r = float(np.exp(best.x[0]))
         self.q = np.zeros(k)
-        self.q[:TVP_STATES] = np.exp(best.x[1:])
+        self.q[:self.drift_states] = np.exp(best.x[1:])
         _, self.b, self.P = kalman(X, y, self.q, self.r, burn)
         return self
 
@@ -186,6 +189,20 @@ class OLSAR1(OLS):
     def predict(self, x: np.ndarray, h: int) -> tuple[float, float]:
         var = self.sigma_u ** 2 * sum(self.phi ** (2 * j) for j in range(h))
         return float(x @ self.beta + self.phi ** h * self.last_resid), float(np.sqrt(var))
+
+
+class OLSNLAR1(OLSAR1):
+    """POST-TEST comparator (contract Amendment 2): the nonlinear design with the one-week residual correction. Not a
+    candidate; scored only in posthoc/ and on the prospective holdout."""
+    name = "ols_nl_ar1"
+    nonlinear = True
+
+
+class TVPNLInt(TVP):
+    """POST-TEST comparator (contract Amendment 2): the nonlinear design with only the intercept drifting. Not a candidate."""
+    name = "tvp_nl_int"
+    nonlinear = True
+    drift_states = 1
 
 
 class ARIMAFourier:
