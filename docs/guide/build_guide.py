@@ -238,9 +238,11 @@ def tokens() -> dict:
     gl = pd.DataFrame([l.split("|", 2) for l in log.strip().splitlines()], columns=["Commit", "Time (local)", "What it records"])
     t["table_git"] = table(gl, "small")
     t["head"] = gl["Commit"].iloc[-1]
-    t["n_tests"] = "14"
+    collected = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", "tests"],
+                               capture_output=True, text=True, check=True).stdout
+    t["n_tests"] = re.search(r"(\d+) tests? collected", collected).group(1)
 
-    issued = sorted(f for f in os.listdir("results/prospective") if f.startswith("issued_"))
+    issued = sorted(f for f in os.listdir("results/prospective") if re.fullmatch(r"issued_\d{4}-\d{2}-\d{2}\.csv", f))
     pr = pd.read_csv(os.path.join("results/prospective", issued[-1]))
     pv = pr[pr["model"].isin(["avg5", "arima_fourier", "ols_ar1", "tvp_nl"]) & pr["info"].isin(["none", "observed_plus_normal"])]
     pv = pv[["target", "h", "model", "forecast", "lo80", "hi80", "days_observed"]]

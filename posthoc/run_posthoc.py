@@ -8,16 +8,19 @@ fixed and complete: every item is written to posthoc/out/ whatever it shows.
   refit_2026          the 2026 tvp_nl refit at a better optimum (many starts) vs the frozen local optimum, test rows with 2026 targets
   coverage_by_season  80 % / 95 % coverage by injection (Apr-Oct) / withdrawal (Nov-Mar) season: Gaussian (deployable and
                       perfect weather) and split conformal, validation and test
-  lag2_inference      tvp_nl vs ols_ar1 at h = 1 with weather lag 2: DM and 8-week block bootstrap, test and validation
+  lag2_inference      tvp_nl vs ols_ar1 at h = 1 with weather lag 2: DM, 8-week block bootstrap, Gaussian and split-conformal
+                      coverage; validation (re-run at lag 2) and test (saved)
   by_period           tvp_nl - ols_ar1 absolute-error difference at h = 1 by year and season, validation and test, plus pooled
   stress_full         MAE of every model in every contract stress window (validation and test), h = 1, 2, 4
   boot_vs_avg5        8-week block bootstrap of every weather model vs avg5 at h = 1 (test)
   skill_vs_climreg    skill vs the climatology-fed regression (ols + normal), the contract metric never computed
   dm_bandwidth        tvp_nl vs ols_ar1 (h = 1) and tvp_nl vs ols_nl (§5.5) DM p for Newey-West lags 0..13
   drop_2021_06_11     validation tvp_nl vs ols_ar1 (h = 1) with the reclassification week removed
+  block_length        8-week block bootstrap sensitivity: block lengths 1..26 for tvp_nl vs ols_ar1, h = 1, test
+  summary_stats       variance explained at h = 1, validation power, loss-difference SD and holdout sample size
 
 Run from the repository root:  .venv/bin/python -W ignore posthoc/run_posthoc.py
-Each item first reproduces a saved control (asserted) before computing anything new.
+Every item first reproduces a saved control (asserted with check() or assert_control()) before computing anything new.
 """
 from __future__ import annotations
 
@@ -208,36 +211,61 @@ def coverage_by_season(storage) -> pd.DataFrame:
     return write(pd.DataFrame(rows), "coverage_by_season")
 
 
-def lag2_inference() -> pd.DataFrame:
-    rng = np.random.default_rng(SEED)
+def check(ok: bool, label: str) -> None:
+    if not ok:
+        raise AssertionError(f"control failed: {label}")
+
+
+def result_table(name: str) -> pd.DataFrame:
+    return pd.read_csv(os.path.join("results", name))
+
+
+def lag2_inference(storage, weather) -> pd.DataFrame:
+    """tvp_nl vs ols_ar1 at h = 1 with weather lag 2: DM, bootstrap, Gaussian and split-conformal coverage. Test uses the
+    saved lag-2 forecasts; validation re-runs the frozen protocol at lag 2 (validation dates only) for the two models."""
+    val2 = run(storage, weather, *VAL, horizons=(1,), info_sets=(INFO,), models=(OLSAR1, TVPNL), arima=False, lag_days=2)
+    test2 = saved("test_forecasts_lag2.csv")
+    for period, fc, scores in (("validation", val2, "validation_scores_lag2.csv"), ("test", test2, "test_scores_lag2.csv")):
+        sc = result_table(scores)
+        for m in ("ols_ar1", "tvp_nl"):
+            saved_mae = sc[(sc["model"] == m) & (sc["h"] == 1)]["mae"].item()
+            check(np.isclose(fc[(fc["model"] == m) & (fc["h"] == 1)]["error"].abs().mean(), saved_mae), f"lag2 {period} {m} MAE")
     rows = []
-    for period, f in (("test", "test_forecasts_lag2.csv"), ("validation", None)):
-        if f is None:
-            continue
-        fc = saved(f)
+    for period, fc, calib in (("validation", val2, None), ("test", test2, val2)):
         e = wide(fc, 1)
         d = (e["tvp_nl"].abs() - e["ols_ar1"].abs()).to_numpy()
         stat, p = dm_test(e["tvp_nl"].to_numpy(), e["ols_ar1"].to_numpy(), 1)
-        lo, hi = boot_ci(d, rng)
-        z = norm.ppf(0.9)
+        lo, hi = boot_ci(d, np.random.default_rng(SEED))
         g = fc[(fc["model"] == "tvp_nl") & (fc["h"] == 1)]
-        rows.append({"period": period, "n": len(e), "tvp_nl_mae": e["tvp_nl"].abs().mean(), "ols_ar1_mae": e["ols_ar1"].abs().mean(),
-                     "diff": d.mean(), "dm_stat": stat, "p": p, "boot_lo": lo, "boot_hi": hi,
-                     "tvp_nl_gauss80_coverage": float((g["error"].abs() <= z * g["sd"]).mean())})
+        row = {"period": period, "n": len(e), "tvp_nl_mae": e["tvp_nl"].abs().mean(), "ols_ar1_mae": e["ols_ar1"].abs().mean(),
+               "diff": d.mean(), "dm_stat": stat, "p": p, "boot_lo": lo, "boot_hi": hi,
+               "tvp_nl_gauss80_coverage": float((g["error"].abs() <= norm.ppf(0.9) * g["sd"]).mean())}
+        if calib is not None:
+            pick = lambda f: f[(f["model"] == "tvp_nl") & (f["h"] == 1) & (f["info"] == INFO)]
+            seq = pd.concat([pick(calib).assign(warmup=True), pick(fc).assign(warmup=False)], ignore_index=True)
+            iv = seq[~seq["warmup"]].join(split_conformal(seq, 0.8)[["lo", "hi"]])
+            row["tvp_nl_split_conformal80_coverage"] = float(((iv["actual"] >= iv["lo"]) & (iv["actual"] <= iv["hi"])).mean())
+        rows.append(row)
     return write(pd.DataFrame(rows), "lag2_inference")
 
 
 def by_period() -> pd.DataFrame:
+    conf = result_table("test_confirmation.csv")
+    saved_diff = conf[(conf["h"] == 1) & (conf["model"] == "tvp_nl") & (conf["reference"] == "ols_ar1")]["mae_diff"].item()
     rows = []
     for period, f in (("validation", "validation_forecasts.csv"), ("test", "test_forecasts.csv")):
         e = wide(saved(f), 1)
         d = e["tvp_nl"].abs() - e["ols_ar1"].abs()
+        if period == "test":
+            check(np.isclose(d.mean(), saved_diff), "by_period test difference")
         frame = pd.DataFrame({"d": d, "year": d.index.year, "season": season(d.index.to_series())})
         for key in ("year", "season"):
             for g, part in frame.groupby(key):
-                stat, p = dm_test(e.loc[part.index, "tvp_nl"].to_numpy(), e.loc[part.index, "ols_ar1"].to_numpy(), 1) if len(part) > 10 else (np.nan, np.nan)
+                stat, p = dm_test(e.loc[part.index, "tvp_nl"].to_numpy(), e.loc[part.index, "ols_ar1"].to_numpy(), 1)
                 rows.append({"period": period, "by": key, "group": str(g), "n": len(part), "mean_diff": part["d"].mean(), "dm_p": p})
-        rows.append({"period": period, "by": "all", "group": "all", "n": len(d), "mean_diff": d.mean(), "dm_p": dm_test(e["tvp_nl"].to_numpy(), e["ols_ar1"].to_numpy(), 1)[1]})
+        rows.append({"period": period, "by": "all", "group": "all", "n": len(d), "mean_diff": d.mean(),
+                     "share_weeks_tvp_nl_better": float((d < 0).mean()),
+                     "dm_p": dm_test(e["tvp_nl"].to_numpy(), e["ols_ar1"].to_numpy(), 1)[1]})
     pooled = pd.concat([wide(saved(f), 1) for f in ("validation_forecasts.csv", "test_forecasts.csv")])
     dp = pooled["tvp_nl"].abs() - pooled["ols_ar1"].abs()
     rows.append({"period": "validation+test", "by": "all", "group": "pooled", "n": len(dp), "mean_diff": dp.mean(),
@@ -246,6 +274,7 @@ def by_period() -> pd.DataFrame:
 
 
 def stress_full() -> pd.DataFrame:
+    sub = result_table("test_subgroups.csv")
     rows = []
     for period, f in (("validation", "validation_forecasts.csv"), ("test", "test_forecasts.csv")):
         fc = saved(f)
@@ -255,26 +284,54 @@ def stress_full() -> pd.DataFrame:
             if sel.empty:
                 continue
             g = sel.groupby(["h", "model"])["error"].agg(n="size", mae=lambda x: x.abs().mean()).reset_index()
+            if period == "test":
+                ref = sub[(sub["by"] == "stress") & (sub["group"] == name) & (sub["model"] == "tvp_nl") & (sub["h"] == 1)]["mae"].item()
+                check(np.isclose(g[(g["h"] == 1) & (g["model"] == "tvp_nl")]["mae"].item(), ref), f"stress {name}")
             rows.append(g.assign(period=period, window=name))
     return write(pd.concat(rows, ignore_index=True), "stress_full")
 
 
 def boot_vs_avg5() -> pd.DataFrame:
-    rng = np.random.default_rng(SEED)
+    """Each model gets a fresh generator with the contract seed, as run_test.py's h = 1 bootstrap did, so tvp_nl's interval
+    reproduces results/test_bootstrap.csv exactly."""
+    tb = result_table("test_bootstrap.csv")
+    saved_ci = tb[(tb["h"] == 1) & (tb["reference"] == "avg5")][["ci_lo", "ci_hi"]].iloc[0].to_numpy()
     e = wide(saved("test_forecasts.csv"), 1)
     rows = []
     for m in WEATHER_MODELS:
         d = (e[m].abs() - e["avg5"].abs()).to_numpy()
-        lo, hi = boot_ci(d, rng)
+        lo, hi = boot_ci(d, np.random.default_rng(SEED))
+        if m == "tvp_nl":
+            check(np.allclose([lo, hi], saved_ci), "boot_vs_avg5 tvp_nl interval")
         rows.append({"period": "test", "h": 1, "model": m, "reference": "avg5", "mae_diff": d.mean(), "boot_lo": lo, "boot_hi": hi})
     return write(pd.DataFrame(rows), "boot_vs_avg5")
 
 
+def block_length() -> pd.DataFrame:
+    tb = result_table("test_bootstrap.csv")
+    saved_ci = tb[(tb["h"] == 1) & (tb["reference"] == "ols_ar1")][["ci_lo", "ci_hi"]].iloc[0].to_numpy()
+    e = wide(saved("test_forecasts.csv"), 1)
+    d = (e["tvp_nl"].abs() - e["ols_ar1"].abs()).to_numpy()
+    rows = []
+    global BLOCK
+    contract_block = BLOCK
+    for L in range(1, 27):
+        BLOCK = L
+        lo, hi = boot_ci(d, np.random.default_rng(SEED))  # run_test.py reused one draw of block starts for both references
+        if L == contract_block:
+            check(np.allclose([lo, hi], saved_ci), "block_length L=8 reproduces the saved interval")
+        rows.append({"period": "test", "h": 1, "comparison": "tvp_nl vs ols_ar1", "block": L, "boot_lo": lo, "boot_hi": hi})
+    BLOCK = contract_block
+    return write(pd.DataFrame(rows), "block_length")
+
+
 def skill_vs_climreg() -> pd.DataFrame:
     rows = []
-    for period, f in (("validation", "validation_scores.csv"), ("test", "test_scores.csv")):
-        sc = pd.read_csv(os.path.join("results", f))
+    for period, f, fcf in (("validation", "validation_scores.csv", "validation_forecasts.csv"), ("test", "test_scores.csv", "test_forecasts.csv")):
+        sc = result_table(f)
+        fc = saved(fcf)
         ref = sc[(sc["model"] == "ols") & (sc["info"] == "normal")].set_index("h")["mae"]
+        check(np.isclose(fc[(fc["model"] == "ols") & (fc["info"] == "normal") & (fc["h"] == 1)]["error"].abs().mean(), ref[1]), f"skill {period}")
         for _, r in sc[(sc["info"] == INFO) | (sc["info"] == "none")].iterrows():
             rows.append({"period": period, "h": r["h"], "model": r["model"], "info": r["info"], "mae": r["mae"],
                          "skill_vs_ols_normal": 1 - r["mae"] / ref[r["h"]]})
@@ -282,6 +339,8 @@ def skill_vs_climreg() -> pd.DataFrame:
 
 
 def dm_bandwidth() -> pd.DataFrame:
+    conf = result_table("test_confirmation.csv")
+    saved_stat = conf[(conf["h"] == 1) & (conf["model"] == "tvp_nl") & (conf["reference"] == "ols_ar1")]["dm_stat"].item()
     rows = []
     for period, f in (("validation", "validation_forecasts.csv"), ("test", "test_forecasts.csv")):
         e = wide(saved(f), 1)
@@ -291,27 +350,58 @@ def dm_bandwidth() -> pd.DataFrame:
             for lag in range(0, 14):
                 var = dc @ dc / n + 2 * sum((1 - k / (lag + 1)) * (dc[k:] @ dc[:-k]) / n for k in range(1, lag + 1))
                 stat = d.mean() / np.sqrt(var / n)
+                if period == "test" and b == "ols_ar1" and lag == 1:
+                    check(np.isclose(stat * np.sqrt((n - 1) / n), saved_stat), "dm_bandwidth lag 1 reproduces the saved HLN statistic")
                 rows.append({"period": period, "comparison": f"{a} vs {b}", "h": 1, "nw_lag": lag,
                              "p_normal": float(2 * (1 - norm.cdf(abs(stat))))})
     return write(pd.DataFrame(rows), "dm_bandwidth")
 
 
 def drop_2021_06_11() -> pd.DataFrame:
+    sel = result_table("validation_selection.csv")
+    saved_p = sel[(sel["h"] == 1) & (sel["novel"] == "tvp_nl")]["p_raw"].item()
     e = wide(saved("validation_forecasts.csv"), 1)
     rows = []
     for label, part in (("all", e), ("without 2021-06-11", e.drop(pd.Timestamp("2021-06-11")))):
         stat, p = dm_test(part["tvp_nl"].to_numpy(), part["ols_ar1"].to_numpy(), 1)
+        if label == "all":
+            check(np.isclose(p, saved_p), "drop_2021_06_11 full-sample p")
         rows.append({"sample": label, "n": len(part), "tvp_nl_mae": part["tvp_nl"].abs().mean(), "ols_ar1_mae": part["ols_ar1"].abs().mean(), "p": p})
     return write(pd.DataFrame(rows), "drop_2021_06_11")
+
+
+def summary_stats() -> pd.DataFrame:
+    """Numbers quoted in docs/CLAIMS.md that no other table holds: variance explained and validation power."""
+    sc = result_table("test_scores.csv")
+    rows = []
+    fc = saved("test_forecasts.csv")
+    for m, info in (("avg5", "none"), ("tvp_nl", INFO), ("ols_ar1", INFO)):
+        g = fc[(fc["model"] == m) & (fc["info"] == info) & (fc["h"] == 1)]
+        check(np.isclose(g["error"].abs().mean(), sc[(sc["model"] == m) & (sc["info"] == info) & (sc["h"] == 1)]["mae"].item()), f"summary {m}")
+        r2 = 1 - (g["error"] ** 2).sum() / ((g["actual"] - g["actual"].mean()) ** 2).sum()
+        rows.append({"stat": f"test h=1 variance explained, {m}", "value": r2})
+    e = wide(saved("validation_forecasts.csv"), 1)
+    d = (e["tvp_nl"].abs() - e["ols_ar1"].abs()).to_numpy()
+    se = d.std(ddof=1) / np.sqrt(len(d))
+    rows.append({"stat": "validation h=1 power at the observed effect (normal approx., two-sided 5%)",
+                 "value": float(norm.cdf(abs(d.mean()) / se - norm.ppf(0.975)))})
+    t = wide(saved("test_forecasts.csv"), 1)
+    dt = (t["tvp_nl"].abs() - t["ols_ar1"].abs()).to_numpy()
+    sd = dt.std(ddof=1)
+    rows.append({"stat": "test loss-difference SD (Bcf)", "value": sd})
+    rows.append({"stat": "holdout weeks for 80% power at the test effect (two-sided 5%, independent weeks)",
+                 "value": float(np.ceil(((norm.ppf(0.975) + norm.ppf(0.8)) * sd / abs(dt.mean())) ** 2))})
+    return write(pd.DataFrame(rows), "summary_stats")
 
 
 if __name__ == "__main__":
     import warnings
     warnings.filterwarnings("ignore")
     storage, weather = load_storage(), load_weather()
-    for name, fn in (("lag2_inference", lag2_inference), ("by_period", by_period), ("stress_full", stress_full),
-                     ("boot_vs_avg5", boot_vs_avg5), ("skill_vs_climreg", skill_vs_climreg), ("dm_bandwidth", dm_bandwidth),
-                     ("drop_2021_06_11", drop_2021_06_11), ("coverage_by_season", lambda: coverage_by_season(storage)),
+    for name, fn in (("lag2_inference", lambda: lag2_inference(storage, weather)), ("by_period", by_period),
+                     ("stress_full", stress_full), ("boot_vs_avg5", boot_vs_avg5), ("block_length", block_length),
+                     ("skill_vs_climreg", skill_vs_climreg), ("dm_bandwidth", dm_bandwidth), ("drop_2021_06_11", drop_2021_06_11),
+                     ("summary_stats", summary_stats), ("coverage_by_season", lambda: coverage_by_season(storage)),
                      ("refit_2026", lambda: refit_2026(storage, weather)), ("ablation", lambda: ablation(storage, weather))):
         print(f"== {name}")
         print(fn().round(4).to_string(index=False)[:3000])

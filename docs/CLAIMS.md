@@ -26,8 +26,8 @@ Status labels:
   release.
 - **Gas days per target week.** EIA measures stocks at 9:00 a.m. **Central** time on Friday, so a target week covers the
   gas days Friday–Thursday.
-  - At h = 1, **5–7** of the 7 gas days are observed under the assumed weather lag 1 (6 on a regular Thursday), and 4–6
-    under the realistic lag 2.
+  - At h = 1, **5–7** of the 7 gas days are observed under the assumed weather lag 1 (6 on a regular Thursday), and 4–7
+    under the realistic lag 2 (one Monday release gives 7).
   - At h ≥ 2 the weather is climatology. The exception is one test case with 3 observed days.
 - **Weather lag.**
   - "Lag 1" means weather through the day before the release. It is the pre-registered primary and assumes NOAA posts
@@ -53,9 +53,11 @@ Status labels:
 | 8-week block bootstrap, 95 % | [−4.88, −1.30] | [−4.16, −1.32] | `results/test_bootstrap.csv`, `posthoc/out/lag2_inference.csv` |
 | Five-year average (approx.) | 31.37 | 31.37 | `results/test_scores.csv` |
 
+**Variance explained (test, h = 1):** the five-year-average approximation alone explains 0.785 of the variance, `tvp_nl` at lag 1 explains 0.967 and `ols_ar1` 0.949 (`posthoc/out/summary_stats.csv`). `tvp_nl` beat `ols_ar1` in 62 % of test weeks and 58 % of validation weeks (`posthoc/out/by_period.csv`).
+
 **How to report it (Contract):**
 - `tvp_nl` was selected on validation. On validation it was *inconclusive* against `ols_ar1`: 14.09 vs 15.52, Holm
-  p = 0.080, power ≈ 0.5.
+  p = 0.080, power ≈ 0.49 (`posthoc/out/summary_stats.csv`).
 - It was then significantly better on the single pre-registered test.
 - Under contract §5.3 it is "selected and test-significant, not 'supported'", and the contract gives it no route to
   "established".
@@ -74,6 +76,7 @@ Status labels:
   (p = 0.67). It recovers about 72 % of `tvp_nl`'s test gain over `ols_ar1` (`posthoc/out/ablation.csv`).
 - **Intercept-only drift.** Letting only the intercept drift (`tvp_nl_int`) scores 13.47 on test (p = 0.68) and 14.47 on
   validation (p = 0.50).
+- **Cold spells.** In both test cold spells the static nonlinear regression `ols_nl` beats `tvp_nl` at h = 1 (January 2024: 24.7 vs 26.9; January 2025: 31.1 vs 37.8; `posthoc/out/stress_full.csv`). The cold-snap skill comes from the nonlinear response, not from drift.
 - **Conclusion.** Drift in the weather coefficients is **not shown to improve forecasts**. Say "most of the gain is
   reproduced by standard components (a nonlinear degree-day response and error correction); the remaining difference is
   not significant".
@@ -97,7 +100,7 @@ Status labels:
 
 - **Gaussian.** Model-based 80 % intervals under-cover at h ≥ 2 (test 0.52–0.61) because they treat the target week's
   weather as known. With perfect weather they cover 0.64–0.86 in withdrawal weeks (`posthoc/out/coverage_by_season.csv`).
-- **Split conformal.** It restores *marginal* 80 % coverage (test 0.76–0.84, `results/test_intervals.csv`).
+- **Split conformal.** It restores *marginal* 80 % coverage (test 0.76–0.83 across weather models and horizons, `results/test_intervals.csv`).
   - **It is not calibrated by season.** At h ≥ 2 on test it covers 0.96–0.99 in injection weeks and 0.44–0.56 in
     withdrawal weeks (`posthoc/out/coverage_by_season.csv`, Post-test).
 - **Selected h = 1 interval.** `tvp_nl` Gaussian covers 0.742 on validation (155 of 209; exact binomial p = 0.038 against 0.80), 0.77 on test,
@@ -116,7 +119,7 @@ Status labels:
   - Release dates before 2025 come from a rule.
   - "Pre-specified in a version-controlled contract (local timestamps)", not independently timestamped.
 - **Holdout and reporting.**
-  - The prospective holdout is descriptive until 87 h = 1 weeks are scored (Amendment 2). State N at submission.
+  - The prospective holdout is descriptive until 87 h = 1 weeks are scored (Amendment 2; 81–85 weeks give 80 % power at the test effect, `posthoc/out/summary_stats.csv`). State N at submission.
   - Every post-test analysis is in `posthoc/` and is reported in full; none is a contract result.
 
 ## Wording that must not appear

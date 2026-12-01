@@ -11,8 +11,9 @@ Forecasting the weekly EIA Lower-48 natural gas storage change from public data,
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
-.venv/bin/python -m natgas.fetch                      # EIA dnav storage + NOAA CPC daily degree days 2007- -> data/raw/
-shasum -a 256 -c <(tail -n +2 data/MANIFEST.csv | awk -F, '{print $3"  data/raw/"$1}')   # same vintage as the results?
+tar -xzf data/raw_snapshot_2026-11-30.tar.gz -C data   # the exact raw files the results were computed from (public domain)
+shasum -a 256 -c <(tail -n +2 data/MANIFEST.csv | awk -F, '{print $3"  data/raw/"$1}')   # must print OK x67
+# optional: .venv/bin/python -m natgas.fetch  re-downloads the latest vintage, which adds weeks and so will NOT match the manifest
 .venv/bin/python -W ignore -m pytest -q tests         # 15 tests, ~1.5 min
 .venv/bin/python -W ignore choose_window.py           # training-only weather window -> results/window_choice.csv
 .venv/bin/python -W ignore choose_arima.py            # training-only ARIMA order -> results/arima_choice.csv
@@ -27,8 +28,9 @@ shasum -a 256 -c <(tail -n +2 data/MANIFEST.csv | awk -F, '{print $3"  data/raw/
 ```
 
 **Data.** All raw data are U.S. government works (EIA, NOAA CPC). They are fetched by script and not committed.
-`data/MANIFEST.csv` records the SHA-256 of the 67 files the committed results were computed from. EIA's dnav files hold the
-latest vintage, so a later fetch can differ where EIA has revised history; the manifest check above shows whether it did.
+`data/raw_snapshot_2026-11-30.tar.gz` (0.3 MB, committed) holds the exact 67 raw files the committed results were computed
+from, and `data/MANIFEST.csv` their SHA-256. A fresh fetch returns the latest vintage (new weeks, and any EIA revisions),
+so it will not match the manifest; use the snapshot to reproduce the committed results exactly.
 `data/fetch_log.csv` records when each file was fetched and its HTTP Last-Modified time.
 
 **Test seal.** The final test (targets from 2024-01-05) was opened once with `run_test.py --open` (commit 68a8bf8), which

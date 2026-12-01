@@ -1,6 +1,6 @@
 period,h,model,reference,mae_diff,boot_lo,boot_hi,status
 test,1,ols,avg5,-12.056173109299909,-19.96375750646885,-4.307413298376606,"POST-TEST exploratory, not a contract result"
-test,1,ols_ar1,avg5,-14.959083914688367,-21.996613570127774,-8.299165147473529,"POST-TEST exploratory, not a contract result"
-test,1,ols_nl,avg5,-14.60888009375194,-22.797267278413933,-6.466385547189898,"POST-TEST exploratory, not a contract result"
-test,1,tvp,avg5,-14.589268824243451,-21.690152387799667,-8.429992720531152,"POST-TEST exploratory, not a contract result"
-test,1,tvp_nl,avg5,-18.10610459869552,-25.68668331978811,-10.20718466498996,"POST-TEST exploratory, not a contract result"
+test,1,ols_ar1,avg5,-14.959083914688367,-22.25284093594923,-8.446287329865928,"POST-TEST exploratory, not a contract result"
+test,1,ols_nl,avg5,-14.60888009375194,-22.892394354440448,-6.3242624937240235,"POST-TEST exploratory, not a contract result"
+test,1,tvp,avg5,-14.589268824243451,-22.07324325502969,-8.443409660028527,"POST-TEST exploratory, not a contract result"
+test,1,tvp_nl,avg5,-18.10610459869552,-26.26204572720877,-10.753134430079882,"POST-TEST exploratory, not a contract result"

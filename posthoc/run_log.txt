@@ -1,22 +1,23 @@
 == lag2_inference
-period   n  tvp_nl_mae  ols_ar1_mae    diff  dm_stat      p  boot_lo  boot_hi  tvp_nl_gauss80_coverage
-  test 151     16.0237      18.7461 -2.7224  -3.9168 0.0001    -4.16  -1.3205                   0.6755
+    period   n  tvp_nl_mae  ols_ar1_mae    diff  dm_stat      p  boot_lo  boot_hi  tvp_nl_gauss80_coverage  tvp_nl_split_conformal80_coverage
+validation 209     15.7402      17.1376 -1.3974  -1.9373 0.0541  -2.7284  -0.0977                   0.6842                                NaN
+      test 151     16.0237      18.7461 -2.7224  -3.9168 0.0001  -4.1600  -1.3205                   0.6755                             0.8146
 == by_period
-         period     by      group   n  mean_diff   dm_p
-     validation   year       2020  52    -0.7602 0.5692
-     validation   year       2021  53    -1.7987 0.2664
-     validation   year       2022  52    -0.6237 0.6749
-     validation   year       2023  52    -2.5577 0.0455
-     validation season  injection 123    -1.6431 0.0340
-     validation season withdrawal  86    -1.1417 0.3835
-     validation    all        all 209    -1.4368 0.0399
-           test   year       2024  52    -2.7368 0.0867
-           test   year       2025  52    -3.5078 0.0141
-           test   year       2026  47    -3.2017 0.0254
-           test season  injection  92    -2.1794 0.0142
-           test season withdrawal  59    -4.6559 0.0050
-           test    all        all 151    -3.1470 0.0002
-validation+test    all     pooled 360    -2.1541 0.0001
+         period     by      group   n  mean_diff   dm_p  share_weeks_tvp_nl_better
+     validation   year       2020  52    -0.7602 0.5692                        NaN
+     validation   year       2021  53    -1.7987 0.2664                        NaN
+     validation   year       2022  52    -0.6237 0.6749                        NaN
+     validation   year       2023  52    -2.5577 0.0455                        NaN
+     validation season  injection 123    -1.6431 0.0340                        NaN
+     validation season withdrawal  86    -1.1417 0.3835                        NaN
+     validation    all        all 209    -1.4368 0.0399                     0.5789
+           test   year       2024  52    -2.7368 0.0867                        NaN
+           test   year       2025  52    -3.5078 0.0141                        NaN
+           test   year       2026  47    -3.2017 0.0254                        NaN
+           test season  injection  92    -2.1794 0.0142                        NaN
+           test season withdrawal  59    -4.6559 0.0050                        NaN
+           test    all        all 151    -3.1470 0.0002                     0.6225
+validation+test    all     pooled 360    -2.1541 0.0001                        NaN
 == stress_full
  h         model  n      mae     period        window
  1 arima_fourier  5  76.4335 validation      uri_2021
@@ -77,10 +78,38 @@ validation+test    all     pooled 360    -2.1541 0.0001
 == boot_vs_avg5
 period  h   model reference  mae_diff  boot_lo  boot_hi
   test  1     ols      avg5  -12.0562 -19.9638  -4.3074
-  test  1 ols_ar1      avg5  -14.9591 -21.9966  -8.2992
-  test  1  ols_nl      avg5  -14.6089 -22.7973  -6.4664
-  test  1     tvp      avg5  -14.5893 -21.6902  -8.4300
-  test  1  tvp_nl      avg5  -18.1061 -25.6867 -10.2072
+  test  1 ols_ar1      avg5  -14.9591 -22.2528  -8.4463
+  test  1  ols_nl      avg5  -14.6089 -22.8924  -6.3243
+  test  1     tvp      avg5  -14.5893 -22.0732  -8.4434
+  test  1  tvp_nl      avg5  -18.1061 -26.2620 -10.7531
+== block_length
+period  h        comparison  block  boot_lo  boot_hi
+  test  1 tvp_nl vs ols_ar1      1  -4.7191  -1.4960
+  test  1 tvp_nl vs ols_ar1      2  -4.7674  -1.5490
+  test  1 tvp_nl vs ols_ar1      3  -4.9110  -1.5185
+  test  1 tvp_nl vs ols_ar1      4  -4.7679  -1.4876
+  test  1 tvp_nl vs ols_ar1      5  -4.7746  -1.4994
+  test  1 tvp_nl vs ols_ar1      6  -4.8599  -1.3792
+  test  1 tvp_nl vs ols_ar1      7  -4.9059  -1.3235
+  test  1 tvp_nl vs ols_ar1      8  -4.8771  -1.2993
+  test  1 tvp_nl vs ols_ar1      9  -4.7587  -1.3685
+  test  1 tvp_nl vs ols_ar1     10  -4.7849  -1.4323
+  test  1 tvp_nl vs ols_ar1     11  -4.7464  -1.4408
+  test  1 tvp_nl vs ols_ar1     12  -4.6946  -1.3353
+  test  1 tvp_nl vs ols_ar1     13  -4.6890  -1.4686
+  test  1 tvp_nl vs ols_ar1     14  -4.6124  -1.5484
+  test  1 tvp_nl vs ols_ar1     15  -4.4631  -1.6222
+  test  1 tvp_nl vs ols_ar1     16  -4.3636  -1.5658
+  test  1 tvp_nl vs ols_ar1     17  -4.3847  -1.6553
+  test  1 tvp_nl vs ols_ar1     18  -4.3654  -1.6340
+  test  1 tvp_nl vs ols_ar1     19  -4.3419  -1.7034
+  test  1 tvp_nl vs ols_ar1     20  -4.3529  -1.6564
+  test  1 tvp_nl vs ols_ar1     21  -4.3457  -1.7411
+  test  1 tvp_nl vs ols_ar1     22  -4.3401  -1.7072
+  test  1 tvp_nl vs ols_ar1     23  -4.3691  -1.7166
+  test  1 tvp_nl vs ols_ar1     24  -4.3390  -1.7730
+  test  1 tvp_nl vs ols_ar1     25  -4.2517  -1.8008
+  test  1 tvp_nl vs ols_ar1     26  -4.2799  -1.8308
 == skill_vs_climreg
     period  h         model                 info     mae  skill_vs_ols_normal
 validation  1 arima_fourier                 none 25.4151               0.0674
@@ -183,6 +212,14 @@ validation  tvp_nl vs ols_nl  1      13    0.0003
             sample   n  tvp_nl_mae  ols_ar1_mae      p
                all 209     14.0859      15.5227 0.0399
 without 2021-06-11 208     13.8961      15.3099 0.0442
+== summary_stats
+                                                                            stat   value
+                                               test h=1 variance explained, avg5  0.7849
+                                             test h=1 variance explained, tvp_nl  0.9669
+                                            test h=1 variance explained, ols_ar1  0.9494
+      validation h=1 power at the observed effect (normal approx., two-sided 5%)  0.4931
+                                                   test loss-difference SD (Bcf) 10.1132
+holdout weeks for 80% power at the test effect (two-sided 5%, independent weeks) 82.0000
 == coverage_by_season
     period   model  h  level                method     season   n  coverage
 validation     ols  1   0.80       split_conformal  injection 123    0.8699

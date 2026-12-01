@@ -15,7 +15,7 @@ Planning document, written 2026-11-30. Status labels used throughout: **DONE** (
 
 ## 1. Problem formulation
 
-**Question.** How much of the week-to-week movement in U.S. working-gas storage can be forecast from information
+**Question.** **[Corrected 2026-12-01: superseded by the single research question in docs/CLAIMS.md; the wording below is the original plan's.]** How much of the week-to-week movement in U.S. working-gas storage can be forecast from information
 available before EIA's Thursday report, and does a linear state-space model whose weather sensitivity and baseline
 balance drift over time beat (a) the industry's five-year-average benchmark and (b) a static weather regression?
 
@@ -44,8 +44,7 @@ smoothed over a centred 15-day window.
 
 **Why this question.** The five-year average is the number every storage report is quoted against, and analysts publish
 consensus estimates. Measuring how far a transparent, public-data model gets, horizon by horizon and information set by
-information set, answers "what is weather worth to the storage forecast?" The same measurement says where the remaining
-error lives: supply, LNG exports, power burn, or reporting noise.
+information set, answers "what is weather worth to the storage forecast?" **[Corrected 2026-12-01]** It does not say where the remaining error lives: no supply, LNG, power-burn or holiday inputs were tested.
 
 ## 2. Data description
 
@@ -241,7 +240,7 @@ seasonal-naive MAE) is 40.58 Bcf.
 
 **Selection (§5.6, 80 % interval score).**
 - **h = 1.** The selected point model is `tvp_nl`, and the rule picks its **Gaussian** interval (score 67.6 against 70.9 split and 70.8 ACI) even though it covers only 0.74. The interval score accepts the narrower interval's misses. Coverage against nominal is reported alongside, as Card 7.4 requires, so the under-coverage is not hidden.
-- **h = 2 and 4.** The selected point model is `arima_fourier`, which is not a weather model. Contract §4 therefore puts only its Gaussian interval in scope: coverage 0.87 / 0.86, so over-wide, with scores 144.2 / 143.1. As an extension outside the contract's scope, split conformal on the ARIMA would score 140.4 / 141.3 at coverage 0.80 / 0.79. It is reported but not selectable.
+- **h = 2 and 4.** The selected point model is `arima_fourier`, which is not a weather model. Contract §4 therefore puts only its Gaussian interval in scope: coverage 0.87 / 0.86, so over-wide, with scores 144.2 / 143.1. As an extension outside the contract's scope, split conformal on the ARIMA would score 140.4 / 141.3 at coverage 0.80 / 0.78. It is reported but not selectable.
 
 ## 5e. Final test, opened once (DONE, 2026-11-30)
 
@@ -270,14 +269,14 @@ The test was opened with `run_test.py --open`, whose statistics were committed b
 3. **h ≥ 2: no model reliably beats the five-year average without a weather forecast.**
    - The selected `arima_fourier` is 1.25 Bcf (h = 2) and 1.46 Bcf (h = 4) *worse* than `avg5`. Both bootstrap intervals include 0.
    - `tvp_nl` is significantly better than `ols_ar1` at h = 2 on test (Holm p = 0.019). It was worse on validation, so the sign does not replicate, and per §5.4 this is **not** a finding.
-   - The perfect-weather scenario puts MAE at about 13–14 Bcf. A weather forecast is the largest missing input. **Correction (final audit):** model structure also matters. In the same perfect-weather scenario, the h = 4 MAE is 13.9 for `tvp_nl` but 23.1 for `tvp`.
-4. **The test period is harder at h ≥ 2.** Every model's h ≥ 2 MAE rises from about 27 to about 32 Bcf. The five-year average degrades less (+1.9 Bcf: 29.5 on validation, 31.4 on test). The no-weather models lose their small validation edge.
+   - The perfect-weather scenario puts MAE at about 13–14 Bcf. **[Corrected 2026-12-01]** It is a model-specific realized-weather scenario, not a bound; the value of a real weather forecast was not measured. **Correction (final audit):** model structure also matters. In the same perfect-weather scenario, the h = 4 MAE is 13.9 for `tvp_nl` but 23.1 for `tvp`.
+4. **The test period is harder at h ≥ 2.** **[Corrected 2026-12-01]** The regression and ARIMA models rise from about 27 to 32–33 Bcf at h ≥ 2; `tvp_nl` rises 2.2–2.6 and `tvp` 5.3–7.3. The five-year average degrades less (+1.9 Bcf: 29.5 on validation, 31.4 on test). The no-weather models lose their small validation edge.
 5. **Intervals.**
    - Conformal coverage holds out of sample: 0.76–0.84 at 80 % and 0.94–0.97 at 95 %, for every weather model and horizon.
    - Gaussian intervals under-cover again at h ≥ 2 (0.52–0.61 at 80 %).
    - The selected intervals: `tvp_nl` Gaussian at h = 1 covers 0.77 / 0.94. `arima_fourier` Gaussian covers 0.85 / 0.89 at h = 2 and 0.81 / 0.89 at h = 4, so under-covers at 95 %.
 6. **Stress weeks (January 2024 and January 2025 cold).** At h = 1, `tvp_nl` misses by 26.9 and 37.8 Bcf, against 69.8 and 78.9 for the five-year average. At h ≥ 2 the four tabulated models (`avg5`, `arima_fourier`, `ols_ar1`, `tvp_nl`) miss by 65–93 Bcf in those weeks; others do worse (`tvp` at h = 4: 99.5; persistence and seasonal naive above 100).
-7. **Lag-2 sensitivity.** If weather arrives a day later, `tvp_nl` at h = 1 goes from 13.26 to 16.02 Bcf (+2.8, against +1.6 on validation). It stays the best h = 1 model.
+7. **Lag-2 sensitivity.** If weather arrives a day later, `tvp_nl` at h = 1 goes from 13.26 to 16.02 Bcf (+2.8, against +1.7 on validation). It stays the best h = 1 model. **[Corrected 2026-12-01]** Realistic NOAA posting is D+2, so lag 2 is the deployable figure; see docs/CLAIMS.md.
 
 **Protocol detail (applies equally to validation and test).** For the first h − 1 targets of each period, `run` refits at its first processed origin, in the preceding December, rather than at the first origin of the calendar year. This affects at most 3 targets per horizon. It is disclosed, not changed.
 
@@ -286,23 +285,23 @@ The test was opened with `run_test.py --open`, whose statistics were committed b
 `run_diagnostics.py` produces `results/diagnostics_out_of_sample.csv`, `results/diagnostics_in_sample.csv`, `figures/fig5_stress_forecasts.png` and `figures/fig6_error_diagnostics.png`. It is a descriptive analysis of saved forecasts and training fits: nothing is selected, and the test is not re-run. Cards 4.1 and 5.1.
 
 **Out-of-sample errors** (`tvp_nl`, `ols_ar1`, `arima_fourier`, `avg5`; validation and test separately).
-- **No bias.** At every horizon, |HAC t| ≤ 1.5 for the mean error.
-- **Efficient at h = 1.** In the Mincer–Zarnowitz regression the slope is 0.97–1.03 and the joint test of (a = 0, b = 1) has p ≥ 0.18 for every model and period. The exception is `tvp_nl` on validation at h = 2 and h = 4, with slope 0.90 / 0.87 and p = 0.041 / 0.006: its longer-horizon forecasts are too extreme. This does not recur on test (p = 0.68 / 0.95).
-- **Heavy tails everywhere.** Excess kurtosis is 1.5–5.6 and every Jarque–Bera p is below 0.001. This is why Gaussian intervals misstate the tails, and it supports the distribution-free conformal intervals (§5d).
+- **No bias.** At every horizon, |HAC t| ≤ 1.52 for the mean error.
+- **Efficient at h = 1.** In the Mincer–Zarnowitz regression the slope is 0.94–1.03 (**[Corrected 2026-12-01]** `avg5` on validation 0.94) and the joint test of (a = 0, b = 1) has p ≥ 0.18 for every model and period. The exception is `tvp_nl` on validation at h = 2 and h = 4, with slope 0.90 / 0.87 and p = 0.041 / 0.006: its longer-horizon forecasts are too extreme. This does not recur on test (p = 0.68 / 0.95).
+- **Heavy tails everywhere.** Excess kurtosis is 1.5–5.6 and every Jarque–Bera p is below 0.001. This is why Gaussian intervals misstate the tails, and it supports the conformal intervals (§5d). **[Corrected 2026-12-01]** Conformal coverage guarantees assume exchangeable errors, which time-series errors are not; the intervals are calibrated only marginally (posthoc/out/coverage_by_season.csv).
 - **Autocorrelation at h = 1.**
-  - `tvp_nl` errors are close to white noise: Ljung–Box p = 0.19 / 0.08 / 0.84 at lags 4 / 13 / 52 on validation, and 0.15 / 0.41 / 0.03 on test.
+  - `tvp_nl` errors are close to white noise: Ljung–Box p = 0.19 / 0.07 / 0.84 at lags 4 / 13 / 52 on validation, and 0.15 / 0.40 / 0.03 on test.
   - `ols_ar1` keeps some structure (validation lag 13, p = 0.006; test lag 4, p = 0.021).
   - `avg5` errors are strongly autocorrelated (lag 4, p ≤ 0.006), as expected from a forecast that ignores current conditions.
-  - Figure 6 shows ACF spikes of about 0.17 at lags 11–12 for both weather models. With 26 lags plotted, one or two exceedances are expected by chance, so this is noted, not interpreted.
+  - **[Corrected 2026-12-01]** Figure 6 shows +0.18 (`tvp_nl`) / +0.16 (`ols_ar1`) at lag 11 and −0.13 / −0.16 at lag 12, with 4 and 5 of 26 lags outside ±1.96/√n against about 1.3 expected by chance. Some autocorrelation remains; it is noted, not interpreted.
 
 **In-sample, training 2010–2019.**
 - **TVP innovations are well scaled.** Standardized one-step innovations have variance 0.99 for both TVP models: the predictive variance matches the one-step errors.
 - **But they are not white.**
   - `tvp_nl` has Ljung–Box p < 0.001 at lags 13 and 52; `tvp` has p = 0.023 at lag 13 and < 0.001 at lag 52. An annual pattern is left unmodelled, beyond the two Fourier pairs.
   - The ARIMA residuals are white (p = 0.94 / 0.24 / 0.80) but heavy-tailed.
-  - The static regression's residuals have lag-1 autocorrelation 0.51. This is what makes the AR(1) error correction worth roughly 3.5 Bcf at h = 1.
+  - The static regression's residuals have lag-1 autocorrelation 0.51. This is what makes the AR(1) error correction worth about 3.6 Bcf at h = 1 on validation (2.9 on test).
 
-**The largest misses (Figure 5 and the forecast table).** Three of the eight largest `tvp_nl` h = 1 errors across validation and test are **Christmas weeks**: weeks ending 2021-12-31 (+66 Bcf), 2022-12-30 (+57) and 2023-12-29 (+60). Each time the forecast called for a far larger withdrawal than EIA reported. That points to a holiday drop in industrial and commercial demand, which the weather and Fourier terms do not capture.
+**The largest misses (Figure 5 and the forecast table).** Three of the eight largest `tvp_nl` h = 1 errors across validation and test are **Christmas weeks**: weeks ending 2021-12-31 (+66 Bcf), 2022-12-30 (+57) and 2023-12-29 (+60). Each time the forecast called for a far larger withdrawal than EIA reported. **[Corrected 2026-12-01]** That is consistent with an omitted holiday effect (the two test Christmas weeks also show +36 and +45 Bcf; 2022-12-30 is confounded by Winter Storm Elliott), which the weather and Fourier terms do not capture.
 - The largest error overall is the week ending 2025-01-10 (−78 Bcf), a cold blast whose origin (the 2025-01-08 holiday-shifted release) had only 5 observed days.
 - **Limitation.** There is no holiday-demand term. Adding one now would be a post-test change, so it can be judged only on the prospective holdout.
 

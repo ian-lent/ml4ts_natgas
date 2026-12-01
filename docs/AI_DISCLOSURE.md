@@ -10,7 +10,8 @@ The student is responsible for every submitted statement, citation, result and l
 - **Claude sub-agents** (the same model family) ran every review:
   - the two Card 7.7 audits (`docs/audit/audit_7.7_preliminary.md`, `docs/audit/audit_7.7_final.md`);
   - the eight-agent audit and its synthesis (`docs/audit/multi/`);
-  - one web-fetch agent that read EIA's methodology and schedule pages.
+  - one web-fetch agent that read EIA's methodology and schedule pages. Its findings are quoted in `natgas/data.py` and the
+    contract; the agent run itself is recorded only in the session transcript, not in the repository.
 - STUDENT: list any other AI tools used (for example for the paper text or the video).
 
 ## 2. Tasks AI was used for
@@ -33,7 +34,8 @@ The student is responsible for every submitted statement, citation, result and l
 - **Independent re-derivations:** three independent AI audits rebuilt the saved forecasts from the raw data with their own
   code and reproduced them (largest difference about 1e-13).
 - **Regeneration:** `regenerate_test_tables.py` regenerates every test table byte-identically from the saved forecasts.
-- **Controls:** every post-test diagnostic first reproduces a saved control (`posthoc/run_posthoc.py`).
+- **Controls:** every post-test diagnostic first reproduces a saved control, asserted in code (`posthoc/run_posthoc.py`). The
+  re-verification audit found three items without a control; controls were then added to all of them.
 - **Timestamps:** commit order shows the contract, its amendments and the test script were committed before the results
   they govern. These are local-clock timestamps only.
 
@@ -71,8 +73,10 @@ Each of these was an error or overclaim in AI-generated work, found by review an
 - The 2026 refit of the selected model stopped at a local optimum (disclosed, not replaced).
 - The target includes EIA reclassifications.
 - An unsourced claim about analyst-consensus accuracy was removed.
-- Overclaiming words ("novel", "floor", "systematic") were removed.
-- About 19 prose numbers were corrected.
+- Overclaiming wording ("floor", "systematic", "suggestive of drift", an unsourced consensus figure) was removed or
+  marked as corrected. "Novel candidate" is kept only as the contract's label, with an explanation.
+- Agent 5's list of 19 prose-number corrections was applied to the guide, the plan and the claim set. The re-verification
+  audit (`docs/audit/multi/REVERIFY.md`) checked them, and its remaining items were then fixed.
 - The synthesis also corrected the sub-agents. For example, one auditor claimed the selection would change at every
   horizon; it changes only at h = 1.
 

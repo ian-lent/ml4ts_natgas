@@ -176,7 +176,12 @@ responds to the multi-agent audit of 2026-12-01 (docs/audit/multi/SYNTHESIS.md, 
      `optimizer_issued_amend2_<origin>.csv`.
    - The frozen optimizer (three Nelder–Mead starts) is unchanged. The local optimum found at the 2026 refit (audit S-08) is
      disclosed, not corrected.
-5. **Late issue disclosure.** The 2026-11-25 origin's lag-2 and comparator rows are issued on 2026-12-01, six days after that
+5. **Correction to item 3 (2026-12-01, before any holdout week is scored).** The stated justification for n = 87 was
+   inaccurate. At the test-sized effect (3.15 Bcf, test loss-difference SD 10.1 Bcf), 80 % power at two-sided 5 % needs 81
+   scored weeks if weeks are independent, and 83–85 if the Newey–West lag-1/2 long-run variance is used
+   (posthoc/out/summary_stats.csv). n = 87 is therefore slightly conservative and **is kept unchanged**, so the evaluation
+   point was not moved after any data were seen. No holdout week had been scored when this correction was written.
+6. **Late issue disclosure.** The 2026-11-25 origin's lag-2 and comparator rows are issued on 2026-12-01, six days after that
    origin and before its first target's release. They use only information through each row's cutoff.
 
 ## Change log

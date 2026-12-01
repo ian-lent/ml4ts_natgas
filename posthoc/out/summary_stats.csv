@@ -1,0 +1,7 @@
+stat,value,status
+"test h=1 variance explained, avg5",0.7849391097727034,"POST-TEST exploratory, not a contract result"
+"test h=1 variance explained, tvp_nl",0.966890294432548,"POST-TEST exploratory, not a contract result"
+"test h=1 variance explained, ols_ar1",0.9493516891826361,"POST-TEST exploratory, not a contract result"
+"validation h=1 power at the observed effect (normal approx., two-sided 5%)",0.49314937360644384,"POST-TEST exploratory, not a contract result"
+test loss-difference SD (Bcf),10.113245285862645,"POST-TEST exploratory, not a contract result"
+"holdout weeks for 80% power at the test effect (two-sided 5%, independent weeks)",82.0,"POST-TEST exploratory, not a contract result"
