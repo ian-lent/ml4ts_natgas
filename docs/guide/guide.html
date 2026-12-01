@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storage Forecast Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2a3a;--muted:#5b6575;--rule:#c9d0da;--rust:#8a3b12;--navy:#1f3b5c;--teach:#eef2f7;--verify:#ecf4ee;--pitfall:#f8ece6;--sel:#fbe7c6;--paper:#ffffff}
+@page{size:Letter;margin:0.75in 0.8in 0.8in 0.8in;@bottom-center{content:counter(page);font-family:"IBM Plex Sans",sans-serif;font-size:8pt;color:#5b6575}}
+@page:first{@bottom-center{content:none}}
+html{background:var(--paper)}
+body{font-family:"Source Serif 4",Georgia,serif;font-size:10.3pt;line-height:1.45;color:var(--ink);background:var(--paper);margin:0}
+h1,h2,h3,h4,.label,th,figcaption .fn,.toc,.kicker{font-family:"IBM Plex Sans",Helvetica,sans-serif}
+h1{font-size:25pt;line-height:1.1;margin:0 0 10pt;font-weight:600;text-wrap:balance}
+h2{font-size:15pt;margin:0 0 6pt;padding-top:2pt;border-top:2px solid var(--ink);font-weight:600;break-after:avoid;text-wrap:balance}
+h2 .num{color:var(--rust);margin-right:6pt}
+h3{font-size:11.5pt;margin:14pt 0 4pt;font-weight:600;break-after:avoid}
+h4{font-size:10pt;margin:10pt 0 3pt;font-weight:600;break-after:avoid;color:var(--navy)}
+p{margin:0 0 7pt;text-align:left;hyphens:auto}
+section{break-before:auto;margin-top:20pt}
+section.page{break-before:page;margin-top:0}
+ul,ol{margin:0 0 7pt;padding-left:16pt}
+li{margin-bottom:2.5pt}
+code,.mono{font-family:"IBM Plex Mono",Menlo,monospace;font-size:8.6pt;background:#f2f4f7;padding:0 2pt;border-radius:2px}
+pre{font-family:"IBM Plex Mono",Menlo,monospace;font-size:8.2pt;background:#f4f6f9;border:1px solid var(--rule);padding:6pt 8pt;white-space:pre-wrap;margin:4pt 0 8pt;break-inside:avoid}
+.eq{font-family:"Source Serif 4",serif;font-style:italic;text-align:center;margin:6pt 0 8pt;font-size:10.8pt}
+.eq .tag{font-style:normal;float:right;color:var(--muted);font-size:9pt}
+figure{margin:8pt 0 12pt;break-inside:avoid}
+figure img{width:100%;display:block}
+figure.half img{width:62%;margin:0 auto}
+figcaption{font-size:8.8pt;color:var(--muted);margin-top:4pt;line-height:1.35}
+figcaption .fn{color:var(--ink);font-weight:600;margin-right:4pt}
+table{border-collapse:collapse;width:100%;margin:4pt 0 10pt;font-size:8.6pt;break-inside:auto}
+tr{break-inside:avoid}
+thead{display:table-header-group}
+table.small{font-size:7.8pt}
+th{font-weight:600;text-align:left;border-bottom:1.2px solid var(--ink);padding:3pt 5pt;vertical-align:bottom;font-size:8pt}
+td{padding:2.5pt 5pt;border-bottom:0.6px solid var(--rule);vertical-align:top}
+table.num td{font-variant-numeric:tabular-nums}
+td.sel{background:var(--sel);font-weight:600}
+.tcap{font-family:"IBM Plex Sans",sans-serif;font-size:8.6pt;font-weight:600;margin:10pt 0 2pt;break-after:avoid}
+.tcap span{font-weight:400;color:var(--muted)}
+.box{border:1px solid var(--rule);padding:7pt 10pt 4pt;margin:8pt 0 10pt;break-inside:avoid}
+.box .label{display:block;font-size:7.4pt;letter-spacing:0.09em;text-transform:uppercase;font-weight:600;margin-bottom:3pt}
+.teach{background:var(--teach);border-color:#c8d3e2}.teach .label{color:var(--navy)}
+.verify{background:var(--verify);border-color:#bfd8c6}.verify .label{color:#2e6b42}
+.pitfall{background:var(--pitfall);border-color:#e3c4b4}.pitfall .label{color:var(--rust)}
+.status{display:inline-block;font-family:"IBM Plex Sans",sans-serif;font-size:7.2pt;font-weight:600;letter-spacing:.05em;padding:0 4pt;border:1px solid;text-transform:uppercase}
+.st-ok{color:#2e6b42;border-color:#2e6b42}.st-part{color:#8a6a00;border-color:#8a6a00}.st-no{color:var(--rust);border-color:var(--rust)}
+.cover{height:9.1in;display:flex;flex-direction:column;justify-content:space-between}
+.kicker{font-size:8.5pt;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);font-weight:600;margin-bottom:8pt}
+.cover .sub{font-size:12.5pt;color:var(--muted);max-width:5.6in;margin-bottom:18pt}
+.cover .meta{font-family:"IBM Plex Sans",sans-serif;font-size:8.6pt;color:var(--muted);border-top:1px solid var(--rule);padding-top:8pt}
+.cover .meta b{color:var(--ink);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8pt;margin-top:12pt}
+.legend .box{margin:0}
+.toc{font-size:9.4pt;columns:2;column-gap:24pt;margin-top:6pt}
+.toc div{margin-bottom:3pt;break-inside:avoid}
+.toc .n{color:var(--rust);display:inline-block;width:20pt;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+.claim td:first-child{width:38%}
+.pending{color:var(--rust);font-style:italic}
+dl{margin:0 0 8pt}dt{font-family:"IBM Plex Sans",sans-serif;font-weight:600;font-size:9pt;margin-top:5pt}dd{margin:0 0 3pt 12pt}
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+<div>
+<div class="kicker">ML4TS course project · methods and results · for the auditor</div>
+<h1>Forecasting the weekly natural gas storage report</h1>
+<div class="sub">A working guide to what we built, why each choice was made, how every result can be checked, and what the evidence does and does not support.</div>
+<p>This guide does two jobs at once. It <b>teaches</b>: the reasoning behind each method is explained the way an experienced forecaster would explain it to a new analyst, including the mistakes we made and how they were caught. And it lets you <b>verify</b>: the tables and headline numbers are read from the committed result files when the document is built (some ranges in the prose are typed in and were checked by the audit in §15b), and each section ends with the exact command, file and expected value that let you reproduce it yourself.</p>
+<p>You are the auditor. Read it with a pencil. Where the guide says "this is supported", check the evidence it cites. Where it says "this is not supported", that is a finding too, and the course explicitly counts negative and inconclusive results as valid.</p>
+<div class="legend">
+<div class="box teach"><span class="label">Teach</span>Why a method or choice is the way it is, and the intuition behind the formula.</div>
+<div class="box verify"><span class="label">Verify</span>A command, file or hand calculation with its expected result, so you can check the claim.</div>
+<div class="box pitfall"><span class="label">Pitfall</span>A way this kind of analysis goes wrong, and the guard we put against it.</div>
+</div>
+</div>
+<div class="meta">
+<b>Repository</b> ~/ml4ts_natgas (local git, built from commit <b>7dbc948</b>) &nbsp;·&nbsp; <b>Contract</b> docs/contract/EVALUATION_CONTRACT.md &nbsp;·&nbsp; <b>Rebuild this guide</b> <span class="mono">.venv/bin/python -W ignore docs/guide/build_guide.py</span><br>
+<b>Status labels</b> &nbsp;<span class="status st-ok">Met</span> evidence is on disk and committed &nbsp; <span class="status st-part">Partly</span> started, named gap &nbsp; <span class="status st-no">Not supported</span> the evidence does not carry the claim<br>
+<b>Units</b> Bcf = billion cubic feet. HDD/CDD = heating/cooling degree days (°F·day, base 65 °F). All error figures are in Bcf unless stated.
+</div>
+</div>
+
+<!-- CONTENTS -->
+<section class="page">
+<h2>Contents</h2>
+<div class="toc">
+<div><span class="n">1</span>The question, in one page</div>
+<div><span class="n">2</span>Timing is the whole game</div>
+<div><span class="n">3</span>The data, and what we looked at first</div>
+<div><span class="n">4</span>Leakage: a catalogue, and the guard against each</div>
+<div><span class="n">5</span>The models, from simplest to novel</div>
+<div><span class="n">6</span>A forecast traced end to end</div>
+<div><span class="n">7</span>The evaluation machine</div>
+<div><span class="n">8</span>How we got here: the first audit and its fixes</div>
+<div><span class="n">9</span>Results I: validation and selection</div>
+<div><span class="n">10</span>Results II: the final test</div>
+<div><span class="n">11</span>Results III: uncertainty and intervals</div>
+<div><span class="n">12</span>Results IV: what the errors look like</div>
+<div><span class="n">13</span>What we can and cannot claim</div>
+<div><span class="n">14</span>Limitations and open issues</div>
+<div><span class="n">15</span>The final independent audit</div>
+<div><span class="n">15b</span>The multi-agent audit and what it changed</div>
+<div><span class="n">16</span>Your audit checklist</div>
+<div><span class="n">A</span>File map and commands</div>
+<div><span class="n">B</span>Glossary</div>
+</div>
+<h3>The short version</h3>
+<p>We forecast the number EIA publishes every Thursday: the change in U.S. Lower-48 working gas in storage over the previous week. We do it 1, 2 and 4 report weeks ahead, using only public data: EIA's own history and NOAA's daily degree days. Everything was evaluated under a written contract that was committed to git before the final test was opened. The headline results:</p>
+<ul>
+<li><b>One week ahead, observed weather is decisive.</b> The forecast is issued at the previous report's release. The model selected on validation, a Kalman-filter regression with drifting coefficients and a nonlinear weather response (<code>tvp_nl</code>), has a test MAE of <b>13.26</b> Bcf if NOAA posts each day by the next morning (lag 1, the pre-registered primary: six of seven gas days observed), and <b>16.02</b> Bcf under the realistic two-day posting the audit found (lag 2). The five-year-average approximation scores 31.37. Against the strongest pre-specified baseline, <code>ols_ar1</code> (a linear weather regression with one-week error correction: 16.41 / 18.75), the test difference is significant at both lags: Diebold–Mariano p = 0.0002 (Holm 0.0007) / 0.0001, bootstrap [−4.88, −1.30] / [−4.16, −1.32].</li>
+<li><b>But the drifting coefficients are not what wins.</b> In a post-test ablation, a static nonlinear regression with error correction scores 14.13 on test (p = 0.087 against <code>tvp_nl</code>) and reproduces most of the gain; letting only the intercept drift scores 13.47 (p = 0.679).</li>
+<li><b>By the contract's own strict rule, that improvement is not yet "supported".</b> The rule required significance on validation first, and validation gave Holm p = 0.080. The honest statement is "selected on validation by the frozen rule, then significantly better on the single pre-registered test". Under the contract a claim that was never "supported" cannot become "established". The live prospective holdout can add independent evidence, but confirming a gain this size needs roughly 80 scored weeks. The contract does permit <i>deploying</i> <code>tvp_nl</code> one week ahead.</li>
+<li><b>Two and four weeks ahead, nothing reliably beats the five-year average.</b> Without a weather forecast, the selected model is not distinguishable from the five-year average. A realized-weather reference scenario (model-specific, not deployable) puts the h = 2 error at about 12.97 Bcf, so a good weather forecast could help; its actual value was not measured. Model structure matters too: in that scenario the nonlinear model beats the linear TVP by about 9 Bcf at h = 4.</li>
+<li><b>Uncertainty is calibrated only on average.</b> Model-based (Gaussian) 80% intervals cover only 52–65% of outcomes beyond one week on validation (52–61% on test), because they treat the target week's weather as known. Split-conformal intervals cover about 80% overall on both validation and test, but not by season: on test at h ≥ 2 they cover 0.96–0.99 in injection weeks and 0.44–0.56 in withdrawal weeks (§15b).</li>
+</ul>
+</section>
+
+<!-- 1 -->
+<section class="page">
+<h2><span class="num">1</span>The question, in one page</h2>
+<p>Every Thursday at 10:30 a.m. Eastern, the U.S. Energy Information Administration publishes the Weekly Natural Gas Storage Report. Its headline is one number: how much the gas in underground storage in the Lower 48 states changed over the previous report week. Positive means net injection (summer, when gas is put away); negative means net withdrawal (winter, when it is drawn down). Traders, utilities and analysts all forecast this number. The market reacts to the gap between the forecast and the print, and the standard yardstick it is quoted against is the <b>five-year average</b> for the same week.</p>
+<p>Our question is: <b>using only public data available at each EIA release, how much more accurately than the five-year-average benchmark can the weekly change be forecast one, two and four reports ahead, and does a Kalman-filter regression with drifting coefficients improve the one-report-ahead forecast beyond a static weather regression with one-week error correction?</b> The h = 1 forecast is issued at the previous report's release, a week before the market forms its own estimate for that target.</p>
+<figure><img src="fig/g_series_overview.png"><figcaption><span class="fn">Figure 1.</span> The stock (A), its weekly change, which is our target (B), and the weather that drives it (C), 2010–2026. The shading marks the training (blue), validation (sand) and test (mauve) periods. The test period was sealed until the contract was frozen; it is shown here because it has now been opened once. Reading it: the change swings between roughly +100 Bcf in early summer and −300 Bcf in cold snaps, and the winter swings follow the heating-degree-day spikes closely.</figcaption></figure>
+<div class="two">
+<div>
+<h4>Definitions used throughout</h4>
+<dl>
+<dt>Report week</dt><dd>EIA measures stocks "as of 9:00 a.m. Friday". So the week ending Friday <i>F</i> covers the flows of the gas days Friday <i>F</i>−7 through Thursday <i>F</i>−1.</dd>
+<dt>Target</dt><dd><code>d_l48</code> = S<sub>F</sub> − S<sub>F−7</sub>, in Bcf.</dd>
+<dt>Origin</dt><dd>The day a forecast is made: the release day of the latest report. Normally Thursday; moved for holidays.</dd>
+<dt>Horizon h</dt><dd>How many report weeks after the last reported week the target is (h = 1, 2, 4).</dd>
+</dl>
+</div>
+<div>
+<h4>&nbsp;</h4>
+<dl>
+<dt>Weather cutoff</dt><dd>The last day of weather known at the origin: origin − 1 day (primary), origin − 2 days (sensitivity).</dd>
+<dt>Information set</dt><dd>How the target week's weather is filled in: observed days plus climatology (deployable), climatology only, or all observed (a scenario, never deployable).</dd>
+<dt>Deployable</dt><dd>Could actually have been produced on the origin day.</dd>
+</dl>
+</div>
+</div>
+<div class="box teach"><span class="label">Teach · why forecast the change and not the level</span>The stock is a random-walk-like accumulation of weekly changes. Forecasting the level next week is trivially "last week's level plus a small number": almost all of its variance is already known. The economically informative quantity, and the one the market prices, is the change. A model that is "99% accurate" on the level can be useless on the change. Always ask which transformation of a series carries the decision.</div>
+<div class="box verify"><span class="label">Verify</span><span class="mono">.venv/bin/python -W ignore -c "from natgas.data import load_storage; s=load_storage(); print(s.index.min().date(), s.index.max().date(), len(s))"</span> should print the first week (2010-01-08), the last reported week (2026-11-20) and 881 weeks. The target is the first difference of column <code>l48</code>; check any row by subtracting consecutive stocks in EIA's own file, <code>data/raw/NW2_EPG0_SWO_R48_BCFw.xls</code>.</div>
+</section>
+
+<!-- 2 -->
+<section>
+<h2><span class="num">2</span>Timing is the whole game</h2>
+<p>In time-series forecasting the most dangerous errors are calendar errors: using a piece of information a day before it existed. This project has three clocks that must agree. Gas is <b>measured</b> on Friday morning. The report is <b>released</b> the following Thursday. Weather is <b>observed</b> daily and posted by NOAA the next morning. Figure 2 shows how they fit together for one real origin, Thursday 18 January 2024.</p>
+<figure><img src="fig/g_information_timeline.png"><figcaption><span class="fn">Figure 2.</span> What is known at one origin. At 10:30 on Thursday 18 January, EIA releases the week ending Friday 12 January. Weather is known through Wednesday the 17th. For the h = 1 target (week ending 19 January), the gas days Friday 12th through Wednesday 17th are observed (green) and only Thursday the 18th is filled with climatology (gold). For h = 2 and h = 4 no target day has happened yet, so every day is climatology.</figcaption></figure>
+<h3>2.1 The weather window: a one-day error we found and fixed</h3>
+<p>Our first version summed weather over Saturday through Friday, the natural "week ending Friday" reading. EIA's methodology page settles it the other way: respondents report working gas "as of 9:00 a.m. Friday". The flows that change the stock between two Friday mornings therefore happened on the gas days Friday through Thursday. The first independent audit flagged this from the data before we had the documentation: the target Friday's own weather carried almost no weight. We then checked it on <b>training data only</b>, so the decision could not be tuned to validation or test:</p>
+<div class="tcap">Table 1. <span>Choice of weather window, static regression fit on training weeks 2010–2019 only (results/window_choice.csv). The parameter count is the same in every row, so RMSE and BIC rank identically.</span></div>
+<table class="num"><thead><tr><th>Offset (days)</th><th>Gas-day window</th><th>Weeks</th><th>RMSE (Bcf)</th><th>BIC</th><th>HDD coefficient (Bcf/HDD)</th></tr></thead><tbody><tr><td>0</td><td>Sat..Fri</td><td>521</td><td>20.641</td><td>3,198.224</td><td>−1.574</td></tr><tr><td>1</td><td>Fri..Thu</td><td>521</td><td>20.165</td><td>3,173.896</td><td>−1.590</td></tr><tr><td>2</td><td>Thu..Wed</td><td>521</td><td>22.687</td><td>3,296.698</td><td>−1.531</td></tr></tbody></table>
+<p>The Friday–Thursday window wins clearly, matching the documentation. A practical consequence: at h = 1 the forecaster now knows <b>six</b> of the seven gas days, not five.</p>
+<h3>2.2 The release calendar</h3>
+<p>Holidays move the release, which moves the origin and the weather cutoff. EIA publishes its holiday schedule only for 2025 onward, so we use EIA's published dates for 2025–2026 and a rule for earlier years:</p>
+<ul>
+<li>a federal holiday on the release Thursday moves the release to <b>Wednesday</b>;</li>
+<li>one on the Tuesday or Wednesday before it moves the release to <b>Friday</b>;</li>
+<li>Monday and Friday holidays change nothing.</li>
+</ul>
+<p>The rule reproduces every regular-holiday shift on EIA's published 2025–26 schedule. The two exceptions are irregular events, a national day of mourning (January 2025) and a Monday release after Christmas 2025, and for those we use EIA's actual dates. Every forecast row records whether its date is <code>official</code>, <code>rule</code> or <code>regular</code>.</p>
+<div class="box pitfall"><span class="label">Pitfall · the "completed column" trap</span>A historical dataset shows every value as final. It is easy to forget that on the origin day the most recent values did not exist yet. Card 7.1 states this as "do not assume a completed historical column was available in real time". Our guard is structural: weather for a target week is never read from the realized weekly sum. It is rebuilt day by day, at each origin, from the cutoff (<code>natgas/info.py: target_weather</code>).</div>
+<div class="box verify"><span class="label">Verify</span>Run <span class="mono">.venv/bin/python -W ignore choose_window.py</span>; it reproduces Table 1 exactly.<br>Run <span class="mono">.venv/bin/python -W ignore -m pytest -q tests -k "release or days_observed or lag"</span>; the tests check:
+<ul>
+<li>the holiday rule against every regular EIA date;</li>
+<li>that h = 1 at the 2022-01-13 origin has exactly 6 observed days;</li>
+<li>that a two-day weather lag leaves exactly 5.</li>
+</ul>
+In <code>results/test_forecasts.csv</code>, every h = 1 row on a regular Thursday should show <code>days_observed = 6</code>.</div>
+</section>
+
+<!-- 3 -->
+<section>
+<h2><span class="num">3</span>The data, and what we looked at first</h2>
+<div class="tcap">Table 2. <span>Data sources. All are U.S. government works in the public domain, fetched by script (<code>python -m natgas.fetch</code>) and never committed.</span></div>
+<table>
+<thead><tr><th>Series</th><th>Source</th><th>Frequency</th><th>Coverage used</th><th>Units</th></tr></thead>
+<tbody>
+<tr><td>Working gas in storage, Lower 48 (and five regions)</td><td>EIA dnav <code>NW2_EPG0_SWO_R48_BCF</code> (regions R31–R35)</td><td>Weekly, Friday</td><td>2010-01-01 → 2026-11-20</td><td>Bcf</td></tr>
+<tr><td>Heating degree days, weighted by homes heated with utility gas</td><td>NOAA CPC <code>UtilityGas.Heating.txt</code>, CONUS row</td><td>Daily</td><td>2007-01-01 → latest</td><td>°F·day</td></tr>
+<tr><td>Cooling degree days, population weighted</td><td>NOAA CPC <code>Population.Cooling.txt</code>, CONUS row</td><td>Daily</td><td>2007-01-01 → latest</td><td>°F·day</td></tr>
+</tbody></table>
+<div class="box teach"><span class="label">Teach · why "utility-gas-weighted" degree days</span>A degree day measures how far a day's mean temperature is from 65 °F. A national average needs weights. Population weights count a cold day in all-electric Florida as much as one in gas-heated Chicago. NOAA also publishes HDD weighted by the number of homes heated with utility gas, which matches the demand we are forecasting. Picking the input that matches the mechanism is usually worth more than a fancier model.</div>
+<h3>3.1 Looking before modelling (training period only)</h3>
+<p>Before the first model was fit we looked at two things, using only training weeks so that no later period could shape the design.</p>
+<figure><img src="fig/g_seasonal_profile.png"><figcaption><span class="fn">Figure 3.</span> Seasonal profile of the weekly change, training weeks only: median, interquartile range and 10th–90th percentile by ISO week. Injections are steady and narrow; withdrawals are large and highly variable. Two lessons: the error will be dominated by winter, and any seasonal baseline (such as the five-year average) will be at its weakest exactly when weather matters most.</figcaption></figure>
+<figure><img src="fig/g_weather_response.png"><figcaption><span class="fn">Figure 4.</span> Weekly change against weekly utility-gas HDD, training weeks. The dashed line is the linear regression's January response, the solid curve the nonlinear one (HDD², HDD × winter, CDD²). Reading it: each extra HDD in a winter week withdraws roughly 1.5 Bcf, and the cloud bends at the cold end. A straight line under-predicts the biggest withdrawals. This picture motivated the nonlinear candidates in §5.4, although we only formalized them after seeing a related validation-period pattern, which is disclosed in §8.</figcaption></figure>
+<h3>3.2 Two data facts you should know</h3>
+<ul>
+<li><b>The Pacific region disappears.</b> EIA's file stops carrying the Pacific region after 2026-05-01, while the Lower-48 total still includes it. Before that date the five regions sum to L48 within ±2 Bcf of rounding, so we recover Pacific as L48 minus the other four. It matters only for regional work, which we decided not to pursue (see §14).</li>
+<li><b>Vintage.</b> EIA's history files hold the <i>latest</i> published values, with revisions and reclassifications folded in. The forecaster on the day saw the first print. Our scores are therefore against final values. We have not measured the revision noise, and this is listed as a limitation.</li>
+</ul>
+<div class="box teach"><span class="label">Teach · climatology, done origin-safely</span>For days not yet observed we need a "normal" value. A tempting but wrong choice is the average over all years in the file: for a 2021 origin that would include 2022–2026 weather. Our climatology for an origin in year <i>Y</i> uses only the ten complete years <i>Y</i>−10 … <i>Y</i>−1. It averages each calendar day across those years (folding 29 February into the 28th), then smooths with a centred 15-day window to remove day-to-day noise. It is computed once per origin year and cached (<code>natgas/info.py: Climatology</code>). The ten-year rule is also why the 2018–2019 calibration warm-up (§7.5) needed NOAA data back to 2007.</div>
+<div class="box verify"><span class="label">Verify</span>Test <code>test_observed_plus_normal_ignores_weather_after_cutoff</code> adds 50 HDD to every day from the origin onward and checks that the deployable inputs do not move. For the climatology, open <code>natgas/info.py</code> and confirm that <code>for_year</code> filters on <code>year − CLIM_YEARS ≤ year &lt; Y</code>.</div>
+</section>
+
+<!-- 4 -->
+<section>
+<h2><span class="num">4</span>Leakage: a catalogue, and the guard against each</h2>
+<p>"Leakage" means any route by which information from after the forecast origin reaches the forecast or the choice of model. It is the single most common reason a published forecasting result fails to replicate. The table lists every route we know of in this project, how it would happen, where in the code it is blocked, and which test or record proves the block works. Learn to think in this format. For any project, list the routes first, then build a guard for each.</p>
+<div class="tcap">Table 3. <span>Leakage routes and guards.</span></div>
+<table class="small">
+<thead><tr><th style="width:17%">Route</th><th style="width:30%">How it would happen</th><th style="width:28%">Guard</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Target-week weather</td><td>Using the realized weekly HDD for a week that has not ended at the origin.</td><td>Weather rebuilt day by day with a cutoff of origin − lag; unknown days set to climatology (<code>target_weather</code>).</td><td>Perturbation test: weather after the cutoff +50 HDD → deployable inputs unchanged; oracle inputs change by the expected amount.</td></tr>
+<tr><td>Climatology from the future</td><td>Normals averaged over all years, including later ones.</td><td>Ten complete years before the origin's year only.</td><td>Same perturbation test; code reading (§3).</td></tr>
+<tr><td>Future storage in training</td><td>Fitting or updating with weeks reported after the origin.</td><td><code>Forecaster.advance</code> trains on weeks ≤ last reported week and updates only with newly reported ones.</td><td><code>test_weather_models_ignore_storage_after_last_week</code>: +1000 Bcf on later weeks → earlier forecasts of <code>ols_ar1</code> and <code>tvp</code> unchanged; later ones change.</td></tr>
+<tr><td>Scoring before updating</td><td>In a Kalman filter, correcting the state with y<sub>t</sub> before scoring the forecast of y<sub>t</sub>.</td><td>Each prediction is formed and scored, and only then is the state corrected (Card 5.1).</td><td>Code reading of <code>kalman</code>/<code>update</code>; the first audit re-implemented the filter independently and matched to 6.5×10<sup>−13</sup>.</td></tr>
+<tr><td>Design choices tuned on later data</td><td>Choosing the weather window or ARIMA order by validation or test performance.</td><td>Both chosen on training data only.</td><td><code>results/window_choice.csv</code>, <code>results/arima_choice.csv</code>; commit order (§8).</td></tr>
+<tr><td>Interval calibration from the future</td><td>A conformal quantile that includes errors on targets not yet reported.</td><td>A case enters the pool only when its target ≤ the origin's last reported week.</td><td><code>test_interval_uses_only_reported_targets</code>.</td></tr>
+<tr><td>ACI feedback too early</td><td>Updating α with a miss whose outcome is not known until h − 1 weeks later.</td><td>Feedback is applied only once the target is reported, in target order.</td><td>Code reading of <code>aci</code>; <code>test_aci_with_zero_gamma_is_split_conformal</code>.</td></tr>
+<tr><td>Selection on the test</td><td>Looking at test scores, then changing a model or rule.</td><td>A code guard (<code>SealedTestError</code>); the contract committed before the test; the test script committed before it ran; phase 1 refuses to run twice.</td><td><code>test_test_period_is_sealed</code>; the git log in §8 (Table 10).</td></tr>
+<tr><td>Human leakage</td><td>Seeing test-period plots or values while designing.</td><td>Exploratory figures hid the test period; printed test values are disclosed.</td><td>The selection history in contract §8 and below.</td></tr>
+<tr><td>Data vintage</td><td>Scoring against revised data the forecaster never saw.</td><td><b>Not guarded</b>: EIA's history is the latest vintage.</td><td>Disclosed as a limitation (§14).</td></tr>
+</tbody></table>
+<div class="box teach"><span class="label">Teach · perturbation testing, the cheapest leakage detector there is</span>To check that a forecast does not use the future, <i>change the future</i> and see whether the forecast moves. Add a huge number to every value after the cutoff and rerun. If any forecast made before the cutoff changes, information is leaking, however careful the code looks. Our tests do exactly this, for weather and for storage. The test also has to be strong enough to fail. The first audit noticed that our original storage test would have passed even if the weather models had leaked, because only the baseline rows were changing. We rewrote it so the model rows themselves must stay fixed before the cutoff and must change after it.</div>
+<div class="box pitfall"><span class="label">Pitfall · the forking-paths problem</span>Even with no code leakage, an analyst who tries ten variants on validation and reports the best has used validation as a test. Our guards are a written evaluation contract (Card 7.1), committed before any rerun, and an honest selection history listing everything that was seen before each decision (§8). The candidates added after the first audit were designed after seeing validation evidence. For that reason the contract gives the confirmatory weight to the pre-registered test and the prospective holdout, not to validation.</div>
+<div class="box verify"><span class="label">Verify</span><span class="mono">.venv/bin/python -W ignore -m pytest -q tests</span> should report <b>14 passed</b>. Then read each test listed in Table 3 and ask the right question of it: would it fail if the guard were removed? (For the storage test, try commenting out the <code>weeks &lt;= last_week</code> filter in <code>Forecaster.advance</code>. The test fails.)</div>
+</section>
+
+<!-- 5 -->
+<section>
+<h2><span class="num">5</span>The models, from simplest to novel</h2>
+<p>A good comparison starts with baselines a skeptic would accept, then adds complexity one idea at a time, so that every gain can be attributed. Table 4 summarizes the ladder; the subsections explain each rung.</p>
+<div class="tcap">Table 4. <span>The candidates (frozen in contract §4). ★ = "novel candidate", the contract's label for the three proposed models that the selection rule treats differently. The methods themselves are standard (random-walk-coefficient regression, degree-day nonlinearity); the label is not a claim of methodological novelty.</span></div>
+<table class="small">
+<thead><tr><th>Name</th><th>Uses weather?</th><th>Idea</th><th>What it can do that the previous rung cannot</th></tr></thead>
+<tbody>
+<tr><td><code>persistence</code></td><td>no</td><td>Last reported change</td><td>Nothing; it is the floor</td></tr>
+<tr><td><code>snaive</code></td><td>no</td><td>Same calendar week one year ago</td><td>Seasonality</td></tr>
+<tr><td><code>avg5</code></td><td>no</td><td>Mean of the same calendar week over five years</td><td>A smoother seasonal; the industry reference</td></tr>
+<tr><td><code>arima_fourier</code></td><td>no</td><td>ARIMA(1,0,2) errors around two annual harmonics</td><td>Short-run persistence of anomalies</td></tr>
+<tr><td><code>ols</code></td><td>yes</td><td>Regression on HDD, CDD and harmonics</td><td>This week's actual weather</td></tr>
+<tr><td><code>ols_ar1</code></td><td>yes</td><td><code>ols</code> plus φ<sup>h</sup> × last residual</td><td>Carries forward last week's surprise</td></tr>
+<tr><td><code>ols_nl</code> ★</td><td>yes</td><td><code>ols</code> plus HDD², HDD×winter, CDD²</td><td>A response that bends in cold snaps</td></tr>
+<tr><td><code>tvp</code> ★</td><td>yes</td><td><code>ols</code> with random-walk coefficients (Kalman filter)</td><td>Baseline and weather sensitivity that drift</td></tr>
+<tr><td><code>tvp_nl</code> ★</td><td>yes</td><td><code>tvp</code> on the nonlinear design</td><td>Both at once</td></tr>
+</tbody></table>
+<h3>5.1 Baselines, and an error we fixed in the most important one</h3>
+<p>The five-year average is what every storage report is compared against, so it must be computed correctly. Our first version stepped back 52 weeks at a time. A year is 365.24 days, but 52 weeks are 364, so each step lands 1.24 days early, and five years back the "same week" is six days off (Figure 5). The first audit caught it. The corrected <code>avg5</code> takes, in each of the previous five years, the reported week ending nearest the same calendar date. Every year has a Friday within three days of any date, so the match is exact to the week. The fix moved validation MAE from 31.28 to <b>29.48</b> Bcf. The old version is kept as <code>avg5_52</code> for disclosure only. It mattered because a handicapped baseline flatters every model compared against it.</p>
+<figure class="half"><img src="fig/g_avg5_drift.png"><figcaption><span class="fn">Figure 5.</span> Why 52-week steps drift: 52 × 7 = 364 days per step, against a 365.24-day year.</figcaption></figure>
+<p><b>ARIMA with Fourier terms (Card 4.1).</b> Weekly data has a seasonal period of about 52.18. That is not an integer, so a seasonal ARIMA with period 52 is both slow and slightly wrong. The standard alternative is <i>dynamic harmonic regression</i>: a constant plus two annual sine–cosine pairs carry the season, and ARMA errors carry the short-run persistence. The order was chosen by AIC over p, q ∈ {0, 1, 2} on training data only:</p>
+<div class="tcap">Table 5. <span>ARIMA order search on training weeks, best six by AIC (results/arima_choice.csv). The weekly change is stationary (ADF p ≈ 0; KPSS p = 0.10), so d = 0.</span></div>
+<table class="num"><thead><tr><th>p</th><th>q</th><th>AIC</th><th>BIC</th><th>Converged</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>5,277.1</td><td>5,315.4</td><td>True</td></tr><tr><td>2</td><td>1</td><td>5,277.9</td><td>5,316.2</td><td>True</td></tr><tr><td>1</td><td>0</td><td>5,278.3</td><td>5,308.1</td><td>True</td></tr><tr><td>2</td><td>2</td><td>5,279.1</td><td>5,321.7</td><td>True</td></tr><tr><td>1</td><td>1</td><td>5,279.2</td><td>5,313.2</td><td>True</td></tr><tr><td>2</td><td>0</td><td>5,279.8</td><td>5,313.8</td><td>True</td></tr></tbody></table>
+<h3>5.2 The static weather regression</h3>
+<p class="eq">Δ<sub>t</sub> = β<sub>0</sub> + β<sub>1</sub>·HDD<sub>t</sub>/100 + β<sub>2</sub>·CDD<sub>t</sub>/100 + Σ<sub>k=1,2</sub> [a<sub>k</sub> sin(2πk·d<sub>t</sub>/365.25) + b<sub>k</sub> cos(2πk·d<sub>t</sub>/365.25)] + ε<sub>t</sub><span class="tag">(1)</span></p>
+<p>Here d<sub>t</sub> is the day of the year of the week-ending Friday. Degree days are divided by 100 only to keep the coefficients on a similar scale. The regression is fit by least squares on every reported week since 2010 and refit once a year. In training it uses <i>realized</i> weekly weather, which is legitimate because those weeks are in the past. At forecast time the target week's weather comes from the information set.</p>
+<h3>5.3 Error correction: the baseline we were missing</h3>
+<p>The static regression's training residuals have a lag-1 autocorrelation of 0.51: a week that surprises on the high side tends to be followed by another. That is information, and a baseline that ignores it is not credible. The first audit showed that a regression with a simple one-week correction matched our "novel" model. So <code>ols_ar1</code> is now a baseline:</p>
+<p class="eq">Δ̂<sub>t+h</sub> = x′<sub>t+h</sub>β̂ + φ̂<sup>h</sup> · ê<sub>t</sub>, &nbsp;&nbsp; φ̂ = Σ ê<sub>s</sub>ê<sub>s−1</sub> / Σ ê<sub>s−1</sub><sup>2</sup> (training residuals at each refit)<span class="tag">(2)</span></p>
+<div class="box teach"><span class="label">Teach · always test the cheap explanation first</span>When a sophisticated model wins, find the simplest mechanism that could produce the same win and add it as a baseline. Here the sophisticated model was a Kalman filter with drifting coefficients. The cheap explanation was "it just carries forward last week's error". Only a model that beats the cheap explanation has shown anything new. This is the most important methodological lesson in the project.</div>
+<h3>5.4 The nonlinear design</h3>
+<p><code>ols_nl</code> adds three columns to (1): HDD², HDD × 1[November–March] and CDD². The quadratic lets the response steepen in cold snaps (Figure 4). The winter interaction lets the same HDD matter more in heating season than in a cool October week. CDD² does the same for summer power burn.</p>
+<h3>5.5 The time-varying-parameter state-space model (Chapters 5–6)</h3>
+<p>The idea: the U.S. gas balance changed a great deal over 2010–2026. Production grew, LNG exports went from zero to a large share, and power plants switched from coal to gas. A regression fit to all of history assumes one fixed relationship. The TVP model lets the intercept and the weather coefficients drift as random walks, and estimates their current values with the Kalman filter:</p>
+<p class="eq">Δ<sub>t</sub> = x′<sub>t</sub> β<sub>t</sub> + v<sub>t</sub>, &nbsp; v<sub>t</sub> ~ N(0, r) &nbsp;&nbsp;&nbsp; β<sub>t</sub> = β<sub>t−1</sub> + w<sub>t</sub>, &nbsp; w<sub>t</sub> ~ N(0, Q), &nbsp; Q = diag(q<sub>0</sub>, q<sub>HDD</sub>, q<sub>CDD</sub>, 0, …, 0)<span class="tag">(3)</span></p>
+<p>The harmonic coefficients (and, in <code>tvp_nl</code>, the three nonlinear ones) are states with zero variance, which makes them ordinary regression coefficients estimated recursively. Each week the filter does the following:</p>
+<ol>
+<li><b>Predict:</b> P ← P + Q.</li>
+<li><b>Forecast and score:</b> ŷ = x′β, f = x′Px + r. The forecast is scored here, before anything uses y.</li>
+<li><b>Correct:</b> K = Px/f, β ← β + K(y − ŷ), P ← P − K x′P.</li>
+</ol>
+<p>The h-step forecast is x′β with variance x′(P + hQ)x + r. The four variances (r, q<sub>0</sub>, q<sub>HDD</sub>, q<sub>CDD</sub>) are estimated by maximum likelihood using the prediction-error decomposition:</p>
+<ul>
+<li>the filter starts diffuse, with P<sub>0</sub> = 10<sup>6</sup>I;</li>
+<li>the first k + 1 steps are excluded from the likelihood, because a diffuse prior has no forecast to score;</li>
+<li>the optimizer (Nelder–Mead) runs from three starting points to avoid local optima, as Card 5.1 asks.</li>
+</ul>
+<p>Two different updates are kept separate. Variances are <b>refit</b> once a year. The state β is <b>updated</b> weekly with each new report.</p>
+<figure><img src="fig/fig3_tvp_hdd_path.png"><figcaption><span class="fn">Figure 6.</span> (Repository figure <code>fig3_tvp_hdd_path.png</code>.) The filtered HDD state, with variances fit on 2010–2019, for the linear (top) and nonlinear (bottom) designs, through the end of validation. Reading it: in the linear design the "drift" is mostly a seasonal oscillation, the filter re-learning the cold-end curvature of Figure 4 every winter. The estimated drift variance q<sub>HDD</sub> is large. With the nonlinear terms the oscillation largely disappears, and q<sub>HDD</sub> falls by about half. What remains is a slow move over 2011–2020, suggestive of real drift but only validation evidence.</figcaption></figure>
+<div class="box teach"><span class="label">Teach · reading a filtered state honestly</span>A state that moves does not prove the world changed. The filter moves a state whenever the model is wrong in a consistent direction, and a misspecified functional form looks exactly like drift. The diagnostic is to fix the specification and see whether the movement survives. Figure 6 is that experiment. Most of the movement did not survive, so the "drift" story rests on what is left after the nonlinear terms are added.</div>
+<div class="box verify"><span class="label">Verify</span><span class="mono">.venv/bin/python -W ignore make_figures.py</span> prints the fitted variances and convergence flags for both designs; both should converge. In <code>natgas/models.py</code>, confirm that <code>kalman</code> adds to the likelihood using <code>e = y[t] − x@b</code> computed <i>before</i> <code>b = b + K*e</code>.</div>
+</section>
+
+<!-- 6 -->
+<section>
+<h2><span class="num">6</span>A forecast traced end to end</h2>
+<p>The best way to understand, and to audit, a forecasting system is to follow one forecast through every step by hand. We use the h = 1 forecast for the week ending <b>Friday 19 January 2024</b>, in the test period during the January 2024 cold. EIA later reported <b>−326 Bcf</b>, one of the largest withdrawals on record.</p>
+<h3>Step 1: the origin and what is known</h3>
+<p>The last reported week is 12 January 2024, so the origin is its release day, Thursday 18 January 2024. Storage is known through 12 January 2024; weather through the day before the origin. Parameters were last refit at the year's first origin, whose last reported week was 29 December 2023.</p>
+<h3>Step 2: the target week's weather</h3>
+<div class="tcap">Table 6. <span>The target week's gas days (Friday 12 – Thursday 18 January 2024).</span></div>
+<table class="num"><thead><tr><th>Gas day</th><th>Observed HDD</th><th>Climatology HDD</th><th>Used at the origin</th></tr></thead><tbody><tr><td>Fri 12 Jan 2024</td><td>29.0</td><td>29.6</td><td>observed</td></tr><tr><td>Sat 13 Jan 2024</td><td>33.0</td><td>29.5</td><td>observed</td></tr><tr><td>Sun 14 Jan 2024</td><td>41.0</td><td>29.4</td><td>observed</td></tr><tr><td>Mon 15 Jan 2024</td><td>44.0</td><td>29.3</td><td>observed</td></tr><tr><td>Tue 16 Jan 2024</td><td>44.0</td><td>29.1</td><td>observed</td></tr><tr><td>Wed 17 Jan 2024</td><td>42.0</td><td>29.1</td><td>observed</td></tr><tr><td>Thu 18 Jan 2024</td><td>38.0</td><td>29.1</td><td>climatology</td></tr></tbody></table>
+<p>The deployable HDD input is the six observed days plus Thursday's climatology: <b>262.1</b>. For comparison, with climatology only it would be 205.1, and with perfect hindsight 271.0. The cold was already visible in the observed days; that is why h = 1 is so much easier than h = 2.</p>
+<figure><img src="fig/g_worked_example.png"><figcaption><span class="fn">Figure 7.</span> Left: observed against climatological HDD for each gas day. Right: every candidate's h = 1 forecast under each information set, against what EIA reported. The no-weather models (grey) cannot see the cold at all. The deployable weather models (green) move most of the way. The nonlinear models go furthest, because their response steepens at the cold end. Even perfect weather (purple) leaves the linear models short.</figcaption></figure>
+<h3>Step 3: reproduce the regression forecast by hand</h3>
+<p>Fit (1) on the 730 weeks from 2010-01-08 through the refit week, build this week's design row, and multiply:</p>
+<div class="tcap">Table 7. <span>The <code>ols</code> forecast as a sum of x × β. HDD and CDD are divided by 100; the harmonics use the day of year of 19 January.</span></div>
+<table class="num"><thead><tr><th>Column</th><th>x (this week)</th><th>β (fit through refit week)</th><th>x × β</th></tr></thead><tbody><tr><td>intercept</td><td>1.0000</td><td>181.7516</td><td>181.7516</td></tr><tr><td>HDD / 100</td><td>2.6210</td><td>−159.5586</td><td>−418.2031</td></tr><tr><td>CDD / 100</td><td>0.0008</td><td>−151.6270</td><td>−0.1213</td></tr><tr><td>sin(2πd/365.25)</td><td>0.3211</td><td>6.2544</td><td>2.0080</td></tr><tr><td>cos(2πd/365.25)</td><td>0.9471</td><td>4.6837</td><td>4.4357</td></tr><tr><td>sin(4πd/365.25)</td><td>0.6081</td><td>−11.2649</td><td>−6.8504</td></tr><tr><td>cos(4πd/365.25)</td><td>0.7938</td><td>−5.9300</td><td>−4.7075</td></tr></tbody></table>
+<p>The sum is <b>−241.687</b> Bcf. The value saved in <code>results/test_forecasts.csv</code> for this row is <b>−241.687</b>. They agree to the third decimal, which shows the saved forecast is exactly what the stated method produces from data available on the origin day.</p>
+<div class="tcap">Table 8. <span>All saved forecasts for this target and horizon (from results/test_forecasts.csv).</span></div>
+<table class="num small"><thead><tr><th>Model</th><th>Information set</th><th>Forecast (Bcf)</th><th>Model SD (Bcf)</th><th>Days observed</th><th>HDD input</th></tr></thead><tbody><tr><td>persistence</td><td>none</td><td>−154.00</td><td>—</td><td>0</td><td>—</td></tr><tr><td>snaive</td><td>none</td><td>−86.00</td><td>—</td><td>0</td><td>—</td></tr><tr><td>avg5</td><td>none</td><td>−137.60</td><td>—</td><td>0</td><td>—</td></tr><tr><td>avg5_52</td><td>none</td><td>−161.40</td><td>—</td><td>0</td><td>—</td></tr><tr><td>arima_fourier</td><td>none</td><td>−159.96</td><td>37.41</td><td>0</td><td>—</td></tr><tr><td>ols</td><td>normal</td><td>−151.41</td><td>21.00</td><td>0</td><td>205.09</td></tr><tr><td>ols_ar1</td><td>normal</td><td>−154.59</td><td>17.91</td><td>0</td><td>205.09</td></tr><tr><td>ols_nl</td><td>normal</td><td>−151.35</td><td>19.11</td><td>0</td><td>205.09</td></tr><tr><td>tvp</td><td>normal</td><td>−158.26</td><td>24.08</td><td>0</td><td>205.09</td></tr><tr><td>tvp_nl</td><td>normal</td><td>−160.60</td><td>18.82</td><td>0</td><td>205.09</td></tr><tr><td>ols</td><td>observed_plus_normal</td><td>−241.69</td><td>21.00</td><td>6</td><td>262.10</td></tr><tr><td>ols_ar1</td><td>observed_plus_normal</td><td>−244.88</td><td>17.91</td><td>6</td><td>262.10</td></tr><tr><td>ols_nl</td><td>observed_plus_normal</td><td>−267.62</td><td>19.11</td><td>6</td><td>262.10</td></tr><tr><td>tvp</td><td>observed_plus_normal</td><td>−258.68</td><td>29.89</td><td>6</td><td>262.10</td></tr><tr><td>tvp_nl</td><td>observed_plus_normal</td><td>−294.01</td><td>23.10</td><td>6</td><td>262.10</td></tr><tr><td>ols</td><td>oracle</td><td>−255.77</td><td>21.00</td><td>7</td><td>271.00</td></tr><tr><td>ols_ar1</td><td>oracle</td><td>−258.95</td><td>17.91</td><td>7</td><td>271.00</td></tr><tr><td>ols_nl</td><td>oracle</td><td>−287.63</td><td>19.11</td><td>7</td><td>271.00</td></tr><tr><td>tvp</td><td>oracle</td><td>−274.34</td><td>30.85</td><td>7</td><td>271.00</td></tr><tr><td>tvp_nl</td><td>oracle</td><td>−317.03</td><td>23.86</td><td>7</td><td>271.00</td></tr></tbody></table>
+<div class="box verify"><span class="label">Verify · do this one yourself</span><pre>.venv/bin/python -W ignore - &lt;&lt;'EOF'
+import pandas as pd
+from natgas.data import load_storage, load_weather
+from natgas.info import Climatology, target_weather, realized_weekly
+from natgas.models import design, OLS
+s, w = load_storage(), load_weather()
+T = pd.Timestamp("2024-01-19"); L = T - pd.Timedelta(weeks=1); o = s.loc[L, "release"]
+wx = target_weather(w, Climatology(w), o, T, "observed_plus_normal")
+weeks = s.index[(s.index >= "2010-01-08") & (s.index <= "2023-12-29")]
+r = realized_weekly(w, weeks)
+m = OLS().fit(design(weeks, r.hdd.to_numpy(), r.cdd.to_numpy()), s.loc[weeks, "d_l48"].to_numpy())
+print(wx, design(pd.DatetimeIndex([T]), [wx["hdd"]], [wx["cdd"]])[0] @ m.beta)
+EOF</pre>Expected: 6 observed days, HDD 262.1, and a forecast of −241.687. To go further, add one HDD to Thursday 18 January in <code>w</code> and rerun. The forecast should not change, because that day is after the cutoff.</div>
+</section>
+
+<!-- 7 -->
+<section>
+<h2><span class="num">7</span>The evaluation machine</h2>
+<h3>7.1 Splits and the rolling origin</h3>
+<p>The data are split by time, never at random: <b>training</b> targets 2010-01-08 → 2019-12-27 (521 weeks), <b>validation</b> 2020-01-03 → 2023-12-29 (209 per horizon), <b>test</b> 2024-01-05 → 2026-11-20 (151 per horizon). Within each period we use a <b>rolling origin</b> (Card 7.2): at every report the forecaster refits or updates using only what has been reported, forecasts h = 1, 2, 4, then moves one week forward.</p>
+<figure><img src="fig/g_rolling_origin.png"><figcaption><span class="fn">Figure 8.</span> Five example origins. Parameters are re-estimated at the first origin of each calendar year on all weeks reported by then (dark). Between refits, only the TVP state and the AR(1) residual are updated with new weeks (light). The dots are the h = 1, 2, 4 targets.</figcaption></figure>
+<p><b>Equal cases.</b> A case is a (target week, horizon) pair. The origin for horizon h is the release of the week h weeks before the target, so every model and every information set is scored on exactly the same cases: 209 per horizon in validation and 151 in test. Comparing models on different weeks is a classic silent error, because one model gets the easy weeks.</p>
+<h3>7.2 Metrics, and the decision each represents (Card 7.3)</h3>
+<ul>
+<li><b>MAE (primary)</b>: the average absolute miss in Bcf, the quantity a storage-report user experiences. It rewards forecasting the conditional <i>median</i>.</li>
+<li><b>RMSE</b>: penalizes large misses (cold snaps) more; it rewards the conditional <i>mean</i>.</li>
+<li><b>MASE</b>: MAE divided by a fixed scale, the training-period MAE of the 52-week seasonal naive (40.58 Bcf). The scale comes from training data only, so it cannot shift with the evaluation period.</li>
+<li><b>Skill</b>: 1 − MAE / MAE(reference), against the five-year average and against the regression fed climatology (the "no weather information" reference).</li>
+</ul>
+<p>MAPE is excluded: the target crosses zero every spring and autumn, and dividing by values near zero produces meaningless percentages.</p>
+<h3>7.3 Is a difference real? Three tools</h3>
+<p><b>Diebold–Mariano (DM) with the Harvey–Leybourne–Newbold correction.</b> Take the loss differential d<sub>t</sub> = |e<sub>1,t</sub>| − |e<sub>2,t</sub>| between two models on the same cases. If neither is better, its mean is zero.</p>
+<ul>
+<li><b>Why not a plain t-test:</b> forecast errors are serially correlated, especially at h &gt; 1, where consecutive forecasts share most of their information.</li>
+<li><b>Variance:</b> a Newey–West long-run variance with lag max(h − 1, 1).</li>
+<li><b>Small-sample correction:</b> the statistic is multiplied by √[(n + 1 − 2h + h(h − 1)/n)/n] and referred to Student t with n − 1 degrees of freedom.</li>
+</ul>
+<p class="eq">DM = d̄ / √(V̂<sub>NW</sub>/n) × √[(n + 1 − 2h + h(h−1)/n)/n] &nbsp;~&nbsp; t<sub>n−1</sub><span class="tag">(4)</span></p>
+<p><b>Holm adjustment.</b> We test three novel candidates at each horizon, so one of them would cross p &lt; 0.05 by luck fairly often. Holm's step-down method controls the chance of any false win across the family: sort the p-values, multiply the smallest by 3, the next by 2, the largest by 1, and keep them monotone.</p>
+<p><b>Moving-block bootstrap.</b> As a second, assumption-light check, resample the loss differentials in blocks of 8 consecutive weeks, which preserves their autocorrelation. Do this 2,000 times (seed 20261130) and read the 2.5th and 97.5th percentiles of the mean difference.</p>
+<h3>7.4 The selection rule</h3>
+<p>At each horizon, on validation only: pick the eligible candidate with the lowest MAE. Eligible means the deployable weather models plus the no-weather baselines; the oracle never counts. If several are within 0.5 Bcf of the best, the simplest wins, in a fixed order from persistence up to <code>tvp_nl</code>. A novel candidate is <b>supported</b> only if two conditions hold:</p>
+<ul>
+<li>it beats the best non-novel candidate;</li>
+<li>it does so with Holm-adjusted DM p &lt; 0.05.</li>
+</ul>
+<p>A supported claim is <b>confirmed</b> if the test agrees in sign, and <b>established</b> if the prospective holdout also agrees.</p>
+<h3>7.5 Prediction intervals</h3>
+<p>Every weather model gives a Gaussian interval, forecast ± z·σ̂, where σ̂ is the model's own predictive SD. Gaussian intervals assume the model is right about its own uncertainty, which it usually is not. Two distribution-free alternatives:</p>
+<ul>
+<li><b>Split conformal.</b> Take the absolute errors of the most recent 104 reported cases of the same model and horizon (at least 52). The interval half-width is the ⌈(n + 1)(1 − α)⌉-th smallest of them. If that rank exceeds n (for ACI, whenever α<sub>t</sub> has been pushed to zero or below), the largest error stands in for an unbounded interval. The cap never bound for split conformal. It did bind for ACI with γ = 0.05: in 27 validation cells (600 cases; at most 69 of 209 in a cell) and 2 test cells (41 cases), which the final audit caught after we had wrongly reported zero. At the start of validation there are no earlier validation cases, so the pool is seeded with a <b>warm-up</b>: the same rolling protocol run on 2018–2019 targets, used for calibration only and never scored (contract Amendment 1, committed before any interval was computed).</li>
+<li><b>Adaptive conformal inference (ACI).</b> Adjust the miscoverage level after each outcome: α<sub>t+1</sub> = α<sub>t</sub> + γ(α − 1[miss<sub>t</sub>]). After misses the interval widens; after hits it narrows. Feedback is <i>delayed</i>: an h-step miss is known only when its target is reported. γ ∈ {0.005, 0.01, 0.05} is chosen on validation.</li>
+</ul>
+<p>Intervals are scored by coverage, mean width and the <b>interval (Winkler) score</b>. The score is width plus (2/α) times the distance of each miss outside the interval, a proper score that rewards narrow intervals only when they still cover.</p>
+<div class="box verify"><span class="label">Verify</span>Run <span class="mono">.venv/bin/python -W ignore -m pytest -q tests/test_intervals.py</span>. The quantile test checks the exact rank (n = 100, α = 0.2 → the 81st score) and that the cap is flagged. For DM, the formula is <code>natgas/backtest.py: dm_test</code>; the first audit reproduced all nine preliminary statistics independently.</div>
+</section>
+
+<!-- 8 -->
+<section>
+<h2><span class="num">8</span>How we got here: the first audit and its fixes</h2>
+<p>The preliminary run looked good: the TVP model cut the five-year average's error roughly in half at h = 1. Before building anything on it, we had an independent sub-agent audit it with Prompt Card 7.7. Its brief: recompute selected rows from raw data, trust nothing, and invalidate everything downstream of a failed check. It reproduced every number exactly and found no look-ahead leakage. It still failed five checks, and those failures changed the conclusions.</p>
+<div class="tcap">Table 9. <span>Failures in the preliminary audit, and what was done.</span></div>
+<table class="small">
+<thead><tr><th style="width:20%">Finding</th><th style="width:38%">What it meant</th><th>Fix and its effect</th></tr></thead>
+<tbody>
+<tr><td>No error-correcting baseline (high severity)</td><td>A regression with a one-week residual correction matched the TVP at h = 1 (15.9 against 16.1, DM p = 0.80). The TVP's "win" was error correction, not drifting sensitivity.</td><td><code>ols_ar1</code> and <code>arima_fourier</code> added as baselines (§5.3). The TVP's claimed advantage disappeared on validation; only the nonlinear TVP later separated from <code>ols_ar1</code>.</td></tr>
+<tr><td>Five-year average drifted</td><td>52-week steps drift 1.24 days a year; the benchmark was handicapped and every skill figure overstated.</td><td>Calendar-aligned <code>avg5</code>; validation MAE 31.28 → 29.48 (§5.1).</td></tr>
+<tr><td>Weather window off by one day</td><td>A Friday–Thursday window fits better, and the target Friday's own HDD carried almost no weight.</td><td>Confirmed from EIA's methodology and training data; window moved (§2.1). h = 1 now has 6 observed days.</td></tr>
+<tr><td>Test statistics in the plan</td><td>The data summary in the plan included the 151 test weeks.</td><td>Corrected to pre-test figures; a code guard added (<code>SealedTestError</code>).</td></tr>
+<tr><td>Selection rule written after the results</td><td>The plan's rule was written about three minutes after the first validation scores, with no commit history to prove otherwise.</td><td>Contract written with Card 7.1 and frozen by commit before any rerun. The full selection history is disclosed.</td></tr>
+</tbody></table>
+<p>Partial or conditional findings, also fixed:</p>
+<ul>
+<li>holiday releases were not modelled (fixed: §2.2);</li>
+<li>NOAA's next-morning availability is an assumption (now a lag-2 sensitivity run);</li>
+<li>the promised interval score was never computed (now computed);</li>
+<li>the storage-safety test was too weak (rewritten: §4).</li>
+</ul>
+<h3>Governance: the order of events is part of the evidence</h3>
+<p>A result is only as trustworthy as the order in which decisions were made. Git records that order. Table 10 is this repository's complete history:</p>
+<div class="tcap">Table 10. <span>Commit history (git log, oldest first). Read it as a timeline of commitments.</span></div>
+<table class="small"><thead><tr><th>Commit</th><th>Time (local)</th><th>What it records</th></tr></thead><tbody><tr><td>90531dd</td><td>2026-11-30 17:20</td><td>Freeze the evaluation contract (ML4TS Card 7.1) after the Card 7.7 audit fixes</td></tr><tr><td>d5aae7f</td><td>2026-11-30 17:26</td><td>Post-freeze validation results under contract 90531dd</td></tr><tr><td>f666dba</td><td>2026-11-30 17:26</td><td>Contract amendment 1: conformal interval details, before any interval result</td></tr><tr><td>39c391a</td><td>2026-11-30 17:42</td><td>Conformal intervals under contract §4 + Amendment 1 (validation only)</td></tr><tr><td>02e382e</td><td>2026-11-30 17:46</td><td>Start the prospective holdout: first issue as of the 2026-11-25 release</td></tr><tr><td>479c866</td><td>2026-11-30 17:46</td><td>Scope review against the course requirements; README reproduction steps; pinned requirements</td></tr><tr><td>68a8bf8</td><td>2026-11-30 18:10</td><td>One-shot final-test script, committed before the test is opened</td></tr><tr><td>a111847</td><td>2026-11-30 18:13</td><td>Final test results (opened once with run_test.py from 68a8bf8)</td></tr><tr><td>4d7c87a</td><td>2026-11-30 19:35</td><td>Residual and innovation diagnostics (Cards 4.1, 5.1); Figures 5 and 6</td></tr><tr><td>d5e5256</td><td>2026-11-30 19:35</td><td>Scope review: error analysis now met</td></tr><tr><td>d71a931</td><td>2026-12-01 09:26</td><td>Contract Amendment 2: prospective holdout after the multi-agent audit (post-test)</td></tr><tr><td>7dbc948</td><td>2026-12-01 09:40</td><td>Post-test diagnostics package, test-table regeneration, data manifest, lock file</td></tr></tbody></table>
+<p>The sequence that matters:</p>
+<ol>
+<li>the contract freeze;</li>
+<li>validation results under it;</li>
+<li>Amendment 1, which settled interval details before any interval existed;</li>
+<li>the interval results;</li>
+<li>the one-shot test script, committed <i>before</i> it ran;</li>
+<li>the test results.</li>
+</ol>
+<div class="box pitfall"><span class="label">Pitfall · what git timestamps do and do not prove</span>Commit times come from this computer's clock. They show the order of events, and a commit's hash covers its content, but they do not prove the timing to an outside reader. A public remote (for example GitHub) records its own push times, and pushing each prospective forecast before the release would add that outside witness. This is listed as an open item (§14).</div>
+<h3>What was seen before each decision (selection history)</h3>
+<ul>
+<li>Preliminary validation MAEs existed for five models, from the old window and calendar.</li>
+<li>The auditor reported validation numbers for the error-correcting regression and the aligned five-year average. Both were then adopted as baselines.</li>
+<li>The nonlinear designs were written after seeing the validation-period Figure 6.</li>
+<li>A few raw 2026 storage values were printed while diagnosing the Pacific series.</li>
+<li>No test-period forecast or error existed before the test script was committed.</li>
+</ul>
+<p>Because of this history the contract assigns the confirmatory weight to the test and the prospective holdout, not to validation.</p>
+</section>
+
+<!-- 9 -->
+<section>
+<h2><span class="num">9</span>Results I: validation and selection</h2>
+<div class="tcap">Table 11. <span>Validation MAE (Bcf), 209 targets per horizon, under the frozen contract. Weather models use the deployable information set. Shaded cells = the model selected at each horizon. The last four rows are references, not candidates.</span></div>
+<table class="num"><thead><tr><th>Model</th><th>Kind</th><th>h = 1 MAE</th><th>h = 2 MAE</th><th>h = 4 MAE</th><th>h = 1 MASE</th></tr></thead><tbody><tr><td>persistence</td><td>no weather</td><td>32.37</td><td>42.33</td><td>58.31</td><td>0.80</td></tr><tr><td>snaive</td><td>no weather</td><td>37.62</td><td>37.62</td><td>37.62</td><td>0.93</td></tr><tr><td>avg5</td><td>no weather</td><td>29.48</td><td>29.48</td><td>29.48</td><td>0.73</td></tr><tr><td>avg5_52</td><td>no weather</td><td>31.28</td><td>31.28</td><td>31.28</td><td>0.77</td></tr><tr><td>arima_fourier</td><td>no weather</td><td>25.42</td><td class="sel">27.07</td><td class="sel">27.07</td><td>0.63</td></tr><tr><td>ols</td><td>weather (deployable)</td><td>19.08</td><td>27.31</td><td>27.20</td><td>0.47</td></tr><tr><td>ols_ar1</td><td>weather (deployable)</td><td>15.52</td><td>26.77</td><td>27.08</td><td>0.38</td></tr><tr><td>ols_nl ★</td><td>weather (deployable)</td><td>17.69</td><td>27.34</td><td>27.23</td><td>0.44</td></tr><tr><td>tvp ★</td><td>weather (deployable)</td><td>15.36</td><td>27.69</td><td>30.24</td><td>0.38</td></tr><tr><td>tvp_nl ★</td><td>weather (deployable)</td><td class="sel">14.09</td><td>27.82</td><td>29.25</td><td>0.35</td></tr><tr><td>ols — climatology only</td><td>reference</td><td>27.25</td><td>27.31</td><td>27.20</td><td>0.67</td></tr><tr><td>ols — perfect weather (scenario)</td><td>not deployable</td><td>18.50</td><td>18.51</td><td>18.52</td><td>0.46</td></tr><tr><td>tvp_nl — climatology only</td><td>reference</td><td>26.29</td><td>27.82</td><td>29.25</td><td>0.65</td></tr><tr><td>tvp_nl — perfect weather (scenario)</td><td>not deployable</td><td>13.49</td><td>15.42</td><td>15.97</td><td>0.33</td></tr></tbody></table>
+<figure><img src="fig/fig2_validation_mae.png"><figcaption><span class="fn">Figure 9.</span> (Repository figure <code>fig2_validation_mae.png</code>.) Table 11 as bars. Reading it: at h = 1 every weather model beats every no-weather model by a wide margin. At h = 2 and h = 4 all the bars sit at about the same height. Without a weather forecast the weather models have nothing to add, and the five-year average is close behind.</figcaption></figure>
+<div class="tcap">Table 12. <span>The selection rule applied (results/validation_selection.csv). "Supported" requires lower MAE than the best non-novel candidate and Holm-adjusted p &lt; 0.05.</span></div>
+<table class="num small"><thead><tr><th>h</th><th>Selected</th><th>Best non-novel</th><th>Its MAE</th><th>Novel candidate</th><th>Its MAE </th><th>DM stat</th><th>p (raw)</th><th>p (Holm)</th><th>Supported?</th></tr></thead><tbody><tr><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>15.5227</td><td>ols_nl</td><td>17.6869</td><td>2.5913</td><td>0.0102</td><td>0.0307</td><td>False</td></tr><tr><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>15.5227</td><td>tvp</td><td>15.3634</td><td>−0.2596</td><td>0.7954</td><td>0.7954</td><td>False</td></tr><tr><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>15.5227</td><td>tvp_nl</td><td>14.0859</td><td>−2.0680</td><td>0.0399</td><td>0.0798</td><td>False</td></tr><tr><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>26.7701</td><td>ols_nl</td><td>27.3431</td><td>1.0334</td><td>0.3026</td><td>0.9078</td><td>False</td></tr><tr><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>26.7701</td><td>tvp</td><td>27.6928</td><td>0.8139</td><td>0.4166</td><td>0.9078</td><td>False</td></tr><tr><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>26.7701</td><td>tvp_nl</td><td>27.8238</td><td>0.9589</td><td>0.3387</td><td>0.9078</td><td>False</td></tr><tr><td>4</td><td>arima_fourier</td><td>arima_fourier</td><td>27.0724</td><td>ols_nl</td><td>27.2254</td><td>0.2115</td><td>0.8327</td><td>0.8327</td><td>False</td></tr><tr><td>4</td><td>arima_fourier</td><td>arima_fourier</td><td>27.0724</td><td>tvp</td><td>30.2415</td><td>1.9867</td><td>0.0483</td><td>0.1448</td><td>False</td></tr><tr><td>4</td><td>arima_fourier</td><td>arima_fourier</td><td>27.0724</td><td>tvp_nl</td><td>29.2463</td><td>1.2719</td><td>0.2048</td><td>0.4097</td><td>False</td></tr></tbody></table>
+<p>Reading Table 12:</p>
+<ul>
+<li><b>h = 1:</b> <code>tvp_nl</code> is selected but not supported. Its p-value against <code>ols_ar1</code> is 0.040 raw and 0.080 after Holm.</li>
+<li><b>h = 2:</b> the no-weather ARIMA is selected through the tie rule. It is within 0.5 Bcf of <code>ols_ar1</code>, and simpler.</li>
+<li><b>h = 4:</b> the no-weather ARIMA is the outright minimum.</li>
+<li><b>No novel candidate is supported at any horizon on validation.</b></li>
+</ul>
+<figure><img src="fig/g_info_ladder.png"><figcaption><span class="fn">Figure 10.</span> The information ladder: MAE by horizon for the static regression (grey) and <code>tvp_nl</code> (rust) under each information set, with the five-year average for reference. Reading it: the solid lines (deployable) collapse onto the dotted ones (climatology) beyond h = 1. The dashed lines (perfect weather) stay low at every horizon. The gap between dashed and solid at h = 2 is the value of a perfect weather forecast, about 27.82 − 15.42 Bcf on validation.</figcaption></figure>
+<div class="box teach"><span class="label">Teach · the drift test and its flaw</span>Contract §5.5 said: report "weather sensitivity drifts" only if <code>tvp_nl</code> beats <code>ols_nl</code> at h = 1. It does (validation p = 0.0009). But <code>ols_nl</code> has no error correction, so the comparison cannot separate "drift" from "carrying forward last week's surprise". The correct comparator would have been <code>ols_nl</code> plus an AR(1) term. We noticed this only after seeing validation results, and changing the rule then would itself be a forking path. So the contract was left as written and the flaw is reported. Recognizing that a pre-registered test was badly designed, and saying so instead of quietly fixing it, is part of honest evaluation.</div>
+</section>
+
+<!-- 10 -->
+<section>
+<h2><span class="num">10</span>Results II: the final test</h2>
+<p>The test was opened exactly once, by <code>run_test.py --open</code>. Every statistic in this section was fixed in code before it ran: selections, references, bootstrap seed, stress windows and ACI γ. Phase 1 saved the forecasts and refuses to run again. Before running it on the test, the analysis code was dry-run on the committed validation forecasts, and it reproduced every validation figure. That reproduction was confirmed by hand and by the final audit. The script's own check is weak: its one assertion is true by construction.</p>
+<div class="tcap">Table 13. <span>Test MAE (Bcf), 151 targets per horizon. Shaded = the model selected on validation.</span></div>
+<table class="num"><thead><tr><th>Model</th><th>Kind</th><th>h = 1 MAE</th><th>h = 2 MAE</th><th>h = 4 MAE</th><th>h = 1 MASE</th></tr></thead><tbody><tr><td>persistence</td><td>no weather</td><td>37.05</td><td>46.64</td><td>64.70</td><td>0.91</td></tr><tr><td>snaive</td><td>no weather</td><td>39.11</td><td>39.11</td><td>39.11</td><td>0.96</td></tr><tr><td>avg5</td><td>no weather</td><td>31.37</td><td>31.37</td><td>31.37</td><td>0.77</td></tr><tr><td>avg5_52</td><td>no weather</td><td>31.52</td><td>31.52</td><td>31.52</td><td>0.78</td></tr><tr><td>arima_fourier</td><td>no weather</td><td>29.70</td><td class="sel">32.62</td><td class="sel">32.83</td><td>0.73</td></tr><tr><td>ols</td><td>weather (deployable)</td><td>19.31</td><td>33.43</td><td>33.45</td><td>0.48</td></tr><tr><td>ols_ar1</td><td>weather (deployable)</td><td>16.41</td><td>32.72</td><td>33.41</td><td>0.40</td></tr><tr><td>ols_nl ★</td><td>weather (deployable)</td><td>16.76</td><td>32.28</td><td>32.24</td><td>0.41</td></tr><tr><td>tvp ★</td><td>weather (deployable)</td><td>16.78</td><td>32.96</td><td>37.49</td><td>0.41</td></tr><tr><td>tvp_nl ★</td><td>weather (deployable)</td><td class="sel">13.26</td><td>30.42</td><td>31.42</td><td>0.33</td></tr><tr><td>ols — climatology only</td><td>reference</td><td>33.28</td><td>33.39</td><td>33.45</td><td>0.82</td></tr><tr><td>ols — perfect weather (scenario)</td><td>not deployable</td><td>17.95</td><td>17.95</td><td>17.96</td><td>0.44</td></tr><tr><td>tvp_nl — climatology only</td><td>reference</td><td>29.33</td><td>30.53</td><td>31.42</td><td>0.72</td></tr><tr><td>tvp_nl — perfect weather (scenario)</td><td>not deployable</td><td>11.64</td><td>12.97</td><td>13.91</td><td>0.29</td></tr></tbody></table>
+<figure><img src="fig/g_val_vs_test.png"><figcaption><span class="fn">Figure 11.</span> Validation (navy) against test (rust) MAE for each candidate. Reading it: at h = 1 the ranking is stable, and <code>tvp_nl</code> is best in both periods. At h ≥ 2 every model is worse on test, by 2.2–7.3 Bcf (2.2 for <code>tvp_nl</code>, 7.3 for <code>tvp</code> at h = 4) against 1.9 Bcf for the five-year average. The test period was harder for anything that tries to extrapolate recent conditions.</figcaption></figure>
+<div class="tcap">Table 14. <span>Contract §5.4 confirmation on the test: each novel candidate and the selected model against the validation's best non-novel reference. The last row is §5.5.</span></div>
+<table class="num small"><thead><tr><th>h</th><th>Model</th><th>Reference</th><th>n</th><th>MAE</th><th>Ref. MAE</th><th>Difference</th><th>DM stat</th><th>p (raw)</th><th>p (Holm)</th></tr></thead><tbody><tr><td>1</td><td>ols_nl</td><td>ols_ar1</td><td>151</td><td>16.7620</td><td>16.4118</td><td>0.3502</td><td>0.3334</td><td>0.7393</td><td>1.0000</td></tr><tr><td>1</td><td>tvp</td><td>ols_ar1</td><td>151</td><td>16.7816</td><td>16.4118</td><td>0.3698</td><td>0.5244</td><td>0.6008</td><td>1.0000</td></tr><tr><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>151</td><td>13.2648</td><td>16.4118</td><td>−3.1470</td><td>−3.7861</td><td>0.0002</td><td>0.0007</td></tr><tr><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>151</td><td>32.6182</td><td>32.7240</td><td>−0.1058</td><td>−0.1108</td><td>0.9119</td><td>—</td></tr><tr><td>2</td><td>ols_nl</td><td>ols_ar1</td><td>151</td><td>32.2789</td><td>32.7240</td><td>−0.4451</td><td>−0.6571</td><td>0.5121</td><td>1.0000</td></tr><tr><td>2</td><td>tvp</td><td>ols_ar1</td><td>151</td><td>32.9608</td><td>32.7240</td><td>0.2368</td><td>0.2110</td><td>0.8331</td><td>1.0000</td></tr><tr><td>2</td><td>tvp_nl</td><td>ols_ar1</td><td>151</td><td>30.4158</td><td>32.7240</td><td>−2.3082</td><td>−2.7711</td><td>0.0063</td><td>0.0189</td></tr><tr><td>4</td><td>arima_fourier</td><td>arima_fourier</td><td>151</td><td>32.8284</td><td>32.8284</td><td>0.0000</td><td>—</td><td>—</td><td>—</td></tr><tr><td>4</td><td>ols_nl</td><td>arima_fourier</td><td>151</td><td>32.2417</td><td>32.8284</td><td>−0.5868</td><td>−0.6347</td><td>0.5266</td><td>0.5266</td></tr><tr><td>4</td><td>tvp</td><td>arima_fourier</td><td>151</td><td>37.4884</td><td>32.8284</td><td>4.6600</td><td>2.1329</td><td>0.0346</td><td>0.1037</td></tr><tr><td>4</td><td>tvp_nl</td><td>arima_fourier</td><td>151</td><td>31.4164</td><td>32.8284</td><td>−1.4121</td><td>−1.1741</td><td>0.2422</td><td>0.4845</td></tr><tr><td>1</td><td>tvp_nl</td><td>ols_nl (§5.5)</td><td>151</td><td>13.2648</td><td>16.7620</td><td>−3.4972</td><td>−3.2425</td><td>0.0015</td><td>—</td></tr></tbody></table>
+<figure><img src="fig/g_forest.png"><figcaption><span class="fn">Figure 12.</span> Block-bootstrap 95% intervals for the MAE difference between the selected model and its references, on validation (navy) and test (rust). Left of zero means the selected model is better. These intervals are a sensitivity check, not multiplicity-adjusted and not the contract's §5.3 gate: the validation interval for <code>tvp_nl</code> − <code>ols_ar1</code> excludes zero although the Holm-adjusted DM test (p = 0.080) does not reject. Reading it: at h = 1 both intervals exclude zero in both periods. At h = 2 and 4 every interval against the five-year average includes zero on test. The selected ARIMA is not distinguishable from the industry benchmark there.</figcaption></figure>
+<div class="tcap">Table 15. <span>Bootstrap intervals behind Figure 12.</span></div>
+<table class="num small"><thead><tr><th>Period</th><th>h</th><th>Selected model</th><th>Reference</th><th>MAE difference</th><th>95% low</th><th>95% high</th></tr></thead><tbody><tr><td>Validation</td><td>1</td><td>tvp_nl</td><td>avg5</td><td>−15.39</td><td>−20.31</td><td>−9.24</td></tr><tr><td>Validation</td><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>−1.44</td><td>−2.83</td><td>−0.23</td></tr><tr><td>Validation</td><td>2</td><td>arima_fourier</td><td>avg5</td><td>−2.40</td><td>−4.66</td><td>−0.12</td></tr><tr><td>Validation</td><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>0.30</td><td>−1.15</td><td>1.67</td></tr><tr><td>Validation</td><td>4</td><td>arima_fourier</td><td>avg5</td><td>−2.40</td><td>−4.68</td><td>−0.10</td></tr><tr><td>Test</td><td>1</td><td>tvp_nl</td><td>avg5</td><td>−18.11</td><td>−26.26</td><td>−10.75</td></tr><tr><td>Test</td><td>1</td><td>tvp_nl</td><td>ols_ar1</td><td>−3.15</td><td>−4.88</td><td>−1.30</td></tr><tr><td>Test</td><td>2</td><td>arima_fourier</td><td>avg5</td><td>1.25</td><td>−1.34</td><td>4.35</td></tr><tr><td>Test</td><td>2</td><td>arima_fourier</td><td>ols_ar1</td><td>−0.11</td><td>−1.64</td><td>1.84</td></tr><tr><td>Test</td><td>4</td><td>arima_fourier</td><td>avg5</td><td>1.46</td><td>−0.98</td><td>4.44</td></tr></tbody></table>
+<h3>Stress periods and sensitivity</h3>
+<div class="tcap">Table 16. <span>MAE in the contract's test stress weeks (results/test_subgroups.csv).</span></div>
+<table class="num small"><thead><tr><th>h</th><th>Stress period</th><th>Weeks</th><th>avg5</th><th>arima_fourier</th><th>ols_ar1</th><th>tvp_nl</th></tr></thead><tbody><tr><td>1</td><td>jan_2024_cold</td><td>3</td><td>69.8</td><td>64.0</td><td>41.1</td><td>26.9</td></tr><tr><td>1</td><td>jan_2025_cold</td><td>4</td><td>78.9</td><td>83.3</td><td>48.4</td><td>37.8</td></tr><tr><td>2</td><td>jan_2024_cold</td><td>3</td><td>69.8</td><td>66.3</td><td>73.2</td><td>65.6</td></tr><tr><td>2</td><td>jan_2025_cold</td><td>4</td><td>78.9</td><td>76.3</td><td>90.4</td><td>92.7</td></tr><tr><td>4</td><td>jan_2024_cold</td><td>3</td><td>69.8</td><td>67.8</td><td>74.1</td><td>74.1</td></tr><tr><td>4</td><td>jan_2025_cold</td><td>4</td><td>78.9</td><td>76.2</td><td>91.7</td><td>82.4</td></tr></tbody></table>
+<figure><img src="fig/fig5_stress_forecasts.png"><figcaption><span class="fn">Figure 13.</span> (Repository figure <code>fig5_stress_forecasts.png</code>.) One-week-ahead forecasts through four stress windows; each point comes from a separate origin. Black: EIA's reported change. Rust: <code>tvp_nl</code> with its Gaussian (shaded) and split-conformal (dashed) 80% bands. Grey: the five-year average. Reading it: the model follows cold-snap swings the five-year average cannot see. Its worst misses are weeks whose weather broke after the cutoff, and holiday weeks (§12).</figcaption></figure>
+<div class="tcap">Table 17. <span>Weather arriving one day later (lag 2): h = 1 MAE.</span></div>
+<table class="num"><thead><tr><th>Model</th><th>Validation lag 1</th><th>Validation lag 2</th><th>Test lag 1</th><th>Test lag 2</th></tr></thead><tbody><tr><td>ols</td><td>19.08</td><td>20.14</td><td>19.31</td><td>21.73</td></tr><tr><td>ols_ar1</td><td>15.52</td><td>17.14</td><td>16.41</td><td>18.75</td></tr><tr><td>ols_nl</td><td>17.69</td><td>18.98</td><td>16.76</td><td>19.67</td></tr><tr><td>tvp</td><td>15.36</td><td>16.90</td><td>16.78</td><td>18.98</td></tr><tr><td>tvp_nl</td><td>14.09</td><td>15.74</td><td>13.26</td><td>16.02</td></tr></tbody></table>
+<p>If NOAA's data arrive a day later, every weather model loses 1–3 Bcf at h = 1, more on test than on validation. <code>tvp_nl</code> stays best at both lags; on test, <code>tvp</code> and <code>ols_nl</code> swap third and fourth places.</p>
+</section>
+
+<!-- 11 -->
+<section>
+<h2><span class="num">11</span>Results III: uncertainty and intervals</h2>
+<p>A forecast without an honest error bar invites misuse. Card 7.4 asks for coverage against nominal, width, and the periods where coverage fails, without guarantee language.</p>
+<div class="tcap">Table 18. <span>Validation coverage of 80% intervals: G = Gaussian, SC = split conformal, ACI = adaptive conformal with the validation-chosen γ.</span></div>
+<table class="num small"><thead><tr><th>Model</th><th>h1 G</th><th>h1 SC</th><th>h1 ACI</th><th>h2 G</th><th>h2 SC</th><th>h2 ACI</th><th>h4 G</th><th>h4 SC</th><th>h4 ACI</th></tr></thead><tbody><tr><td>ols</td><td>0.71</td><td>0.81</td><td>0.81</td><td>0.63</td><td>0.79</td><td>0.80</td><td>0.63</td><td>0.79</td><td>0.79</td></tr><tr><td>ols_ar1</td><td>0.81</td><td>0.81</td><td>0.81</td><td>0.65</td><td>0.80</td><td>0.79</td><td>0.63</td><td>0.79</td><td>0.80</td></tr><tr><td>ols_nl</td><td>0.72</td><td>0.80</td><td>0.81</td><td>0.59</td><td>0.79</td><td>0.79</td><td>0.59</td><td>0.78</td><td>0.79</td></tr><tr><td>tvp</td><td>0.77</td><td>0.79</td><td>0.80</td><td>0.59</td><td>0.84</td><td>0.83</td><td>0.62</td><td>0.84</td><td>0.82</td></tr><tr><td>tvp_nl</td><td>0.74</td><td>0.82</td><td>0.82</td><td>0.52</td><td>0.82</td><td>0.80</td><td>0.58</td><td>0.82</td><td>0.83</td></tr></tbody></table>
+<div class="tcap">Table 19. <span>Test coverage of 80% intervals, same γ, calibrated on validation plus earlier reported test cases.</span></div>
+<table class="num small"><thead><tr><th>Model</th><th>h1 G</th><th>h1 SC</th><th>h1 ACI</th><th>h2 G</th><th>h2 SC</th><th>h2 ACI</th><th>h4 G</th><th>h4 SC</th><th>h4 ACI</th></tr></thead><tbody><tr><td>ols</td><td>0.74</td><td>0.80</td><td>0.83</td><td>0.59</td><td>0.81</td><td>0.82</td><td>0.59</td><td>0.80</td><td>0.82</td></tr><tr><td>ols_ar1</td><td>0.79</td><td>0.80</td><td>0.82</td><td>0.60</td><td>0.80</td><td>0.81</td><td>0.60</td><td>0.81</td><td>0.81</td></tr><tr><td>ols_nl</td><td>0.74</td><td>0.82</td><td>0.84</td><td>0.54</td><td>0.81</td><td>0.82</td><td>0.54</td><td>0.81</td><td>0.82</td></tr><tr><td>tvp</td><td>0.74</td><td>0.81</td><td>0.81</td><td>0.54</td><td>0.77</td><td>0.81</td><td>0.61</td><td>0.76</td><td>0.79</td></tr><tr><td>tvp_nl</td><td>0.77</td><td>0.83</td><td>0.84</td><td>0.52</td><td>0.81</td><td>0.82</td><td>0.61</td><td>0.79</td><td>0.81</td></tr></tbody></table>
+<figure><img src="fig/fig4_interval_coverage.png"><figcaption><span class="fn">Figure 14.</span> Validation coverage of 80% intervals, Gaussian against split conformal and ACI (repository figure <code>fig4_interval_coverage.png</code>). The dashed line is the nominal 0.80.</figcaption></figure>
+<figure><img src="fig/g_test_coverage.png"><figcaption><span class="fn">Figure 15.</span> Test coverage of 80% intervals: Gaussian against split conformal. The conformal bars stay at the nominal level out of sample; the Gaussian bars fall to 0.52–0.61 at h ≥ 2.</figcaption></figure>
+<p><b>What it shows.</b></p>
+<ul>
+<li>Gaussian intervals are overconfident beyond one week: about 52–65% coverage at a nominal 80%. They take the model's own uncertainty at face value and ignore the uncertainty of the weather inputs. Card 6.1 warns about exactly this: "do not present scenario bands as accounting for all input uncertainty".</li>
+<li>Conformal intervals reach about 80% on validation and stay there on the held-out test, the out-of-sample evidence that the calibration is real.</li>
+<li>ACI adds nothing over split conformal. Its best γ is the smallest on the grid, so there was no regime shift for it to adapt to. That is a negative result, and a valid one.</li>
+</ul>
+<div class="tcap">Table 20. <span>Interval method selected under §5.6 (80% interval score), validation.</span></div>
+<table class="num small"><thead><tr><th>Period</th><th>h</th><th>Model</th><th>Method</th><th>Coverage (80%)</th><th>Mean width (Bcf)</th><th>Interval score</th><th>Status</th></tr></thead><tbody><tr><td>Validation</td><td>1</td><td>tvp_nl</td><td>gauss</td><td>0.74</td><td>36.91</td><td>67.60</td><td>selected under §5.6</td></tr><tr><td>Validation</td><td>2</td><td>arima_fourier</td><td>gauss</td><td>0.87</td><td>100.33</td><td>144.20</td><td>selected under §5.6</td></tr><tr><td>Validation</td><td>2</td><td>arima_fourier</td><td>split_conformal</td><td>0.80</td><td>81.02</td><td>140.42</td><td>extension, not selectable (outside §4 scope)</td></tr><tr><td>Validation</td><td>4</td><td>arima_fourier</td><td>gauss</td><td>0.86</td><td>101.10</td><td>143.11</td><td>selected under §5.6</td></tr><tr><td>Validation</td><td>4</td><td>arima_fourier</td><td>split_conformal</td><td>0.78</td><td>80.64</td><td>141.29</td><td>extension, not selectable (outside §4 scope)</td></tr></tbody></table>
+<div class="tcap">Table 21. <span>The selected intervals on the test.</span></div>
+<table class="num small"><thead><tr><th>h</th><th>Model</th><th>Level</th><th>Method</th><th>Coverage</th><th>Mean width (Bcf)</th><th>Interval score</th></tr></thead><tbody><tr><td>1</td><td>tvp_nl</td><td>0.800</td><td>gauss</td><td>0.768</td><td>37.652</td><td>61.954</td></tr><tr><td>1</td><td>tvp_nl</td><td>0.950</td><td>gauss</td><td>0.940</td><td>57.583</td><td>94.053</td></tr><tr><td>2</td><td>arima_fourier</td><td>0.800</td><td>gauss</td><td>0.848</td><td>101.640</td><td>179.239</td></tr><tr><td>2</td><td>arima_fourier</td><td>0.950</td><td>gauss</td><td>0.887</td><td>155.446</td><td>314.328</td></tr><tr><td>4</td><td>arima_fourier</td><td>0.800</td><td>gauss</td><td>0.808</td><td>102.070</td><td>176.893</td></tr><tr><td>4</td><td>arima_fourier</td><td>0.950</td><td>gauss</td><td>0.887</td><td>156.103</td><td>302.350</td></tr></tbody></table>
+<div class="box pitfall"><span class="label">Pitfall · a proper score can still pick an undercovering interval</span>At h = 1 the rule picked <code>tvp_nl</code>'s Gaussian interval, because its interval score was lower than the conformal one. It is noticeably narrower, and the score's penalty for its extra misses did not outweigh the saving. Yet it covers well under 80%. The interval score is a proper scoring rule, so that choice is defensible, but a reader who sees "80% interval" will assume 80% coverage. The rule: always report coverage next to the score, so the trade-off is visible. Note also that at h = 2 and 4 the selected model is the ARIMA, which is not a weather model. The contract defines interval methods for weather models and is silent on a non-weather selection, so using the ARIMA's Gaussian interval is our reading, not the contract's text. The final audit flagged this.</div>
+</section>
+
+<!-- 12 -->
+<section>
+<h2><span class="num">12</span>Results IV: what the errors look like</h2>
+<p>Scores summarize errors; diagnostics show their shape. Cards 4.1 and 5.1 ask for residual time plots, autocorrelation, distribution checks, and one-step innovations from the state-space models.</p>
+<figure><img src="fig/fig6_error_diagnostics.png"><figcaption><span class="fn">Figure 16.</span> (Repository figure <code>fig6_error_diagnostics.png</code>.) Out-of-sample h = 1 errors, validation and test together (360 cases per model): over time (left), autocorrelation at lags 1–26 weeks with ±1.96/√n bands (centre), and a normal Q–Q plot (right). Reading it: no drift in the error level; some autocorrelation remains (4–5 of 26 lags exceed the band for <code>tvp_nl</code> and <code>ols_ar1</code>, against about 1.3 expected, with +0.18 at lag 11 and −0.13 to −0.16 at lag 12); tails heavier than normal for every model.</figcaption></figure>
+<div class="tcap">Table 22. <span>Out-of-sample h = 1 error diagnostics. Bias t uses a HAC standard error. JB = Jarque–Bera, LB = Ljung–Box at lags 4/13/52, MZ = Mincer–Zarnowitz regression of actual on forecast (an efficient forecast has slope 1 and a joint test of (0, 1) with a large p).</span></div>
+<table class="num small"><thead><tr><th>Period</th><th>Model</th><th>Bias</th><th>Bias t (HAC)</th><th>Excess kurtosis</th><th>JB p</th><th>LB p (4)</th><th>LB p (13)</th><th>LB p (52)</th><th>MZ slope</th><th>MZ joint p</th></tr></thead><tbody><tr><td>validation</td><td>tvp_nl</td><td>0.624</td><td>0.497</td><td>1.463</td><td>0.000</td><td>0.188</td><td>0.075</td><td>0.838</td><td>0.970</td><td>0.183</td></tr><tr><td>validation</td><td>ols_ar1</td><td>−0.011</td><td>−0.008</td><td>2.148</td><td>0.000</td><td>0.631</td><td>0.006</td><td>0.480</td><td>1.001</td><td>0.998</td></tr><tr><td>validation</td><td>arima_fourier</td><td>1.148</td><td>0.451</td><td>5.636</td><td>0.000</td><td>0.367</td><td>0.325</td><td>0.980</td><td>0.969</td><td>0.764</td></tr><tr><td>validation</td><td>avg5</td><td>2.090</td><td>0.636</td><td>4.276</td><td>0.000</td><td>0.006</td><td>0.027</td><td>0.765</td><td>0.938</td><td>0.453</td></tr><tr><td>test</td><td>tvp_nl</td><td>−1.040</td><td>−0.735</td><td>2.824</td><td>0.000</td><td>0.154</td><td>0.405</td><td>0.028</td><td>1.013</td><td>0.697</td></tr><tr><td>test</td><td>ols_ar1</td><td>−2.686</td><td>−1.524</td><td>2.096</td><td>0.000</td><td>0.021</td><td>0.097</td><td>0.049</td><td>1.027</td><td>0.301</td></tr><tr><td>test</td><td>arima_fourier</td><td>−0.978</td><td>−0.263</td><td>3.431</td><td>0.000</td><td>0.116</td><td>0.494</td><td>0.653</td><td>1.006</td><td>0.942</td></tr><tr><td>test</td><td>avg5</td><td>−2.097</td><td>−0.484</td><td>3.512</td><td>0.000</td><td>0.003</td><td>0.032</td><td>0.223</td><td>1.015</td><td>0.841</td></tr></tbody></table>
+<div class="tcap">Table 23. <span>In-sample, training 2010–2019: standardized one-step innovations of the TVP models, ARIMA residuals, and static-regression residuals.</span></div>
+<table class="num small"><thead><tr><th>Model</th><th>Series (training 2010–2019)</th><th>Mean</th><th>Variance</th><th>Excess kurtosis</th><th>LB p (4)</th><th>LB p (13)</th><th>LB p (52)</th></tr></thead><tbody><tr><td>tvp</td><td>standardized one-step innovations</td><td>−0.051</td><td>0.994</td><td>0.235</td><td>0.116</td><td>0.023</td><td>0.000</td></tr><tr><td>tvp_nl</td><td>standardized one-step innovations</td><td>−0.007</td><td>0.993</td><td>0.519</td><td>0.039</td><td>0.000</td><td>0.000</td></tr><tr><td>arima_fourier</td><td>residuals</td><td>0.160</td><td>1,381.584</td><td>3.681</td><td>0.937</td><td>0.239</td><td>0.799</td></tr><tr><td>ols</td><td>residuals (lag-1 autocorrelation 0.51)</td><td>−0.000</td><td>407.402</td><td>0.534</td><td>0.000</td><td>0.000</td><td>0.000</td></tr></tbody></table>
+<p><b>How to read these.</b></p>
+<ul>
+<li><b>No bias</b> anywhere.</li>
+<li><b>Efficient at h = 1:</b> the Mincer–Zarnowitz slopes are near 1.</li>
+<li><b>Heavy tails everywhere</b> (Jarque–Bera p ≈ 0). This is the deeper reason Gaussian intervals fail.</li>
+<li><b>TVP innovations are correctly scaled:</b> variance about 1, so the filter's predictive variance matches the one-step errors.</li>
+<li><b>But the innovations are not white</b> at the annual lag. Some yearly pattern is left beyond two harmonics.</li>
+<li><b>The static regression's residuals are strongly autocorrelated</b> (lag-1 0.51), which is the whole case for <code>ols_ar1</code>.</li>
+</ul>
+<div class="tcap">Table 24. <span>The eight largest <code>tvp_nl</code> h = 1 misses across validation and test.</span></div>
+<table class="num small"><thead><tr><th>Week ending</th><th>EIA reported</th><th>tvp_nl forecast</th><th>Error (actual − forecast)</th><th>Days observed</th><th>Release date source</th></tr></thead><tbody><tr><td>2025-01-10</td><td>−258.0</td><td>−179.8</td><td>−78.2</td><td>5</td><td>official</td></tr><tr><td>2024-12-06</td><td>−190.0</td><td>−123.4</td><td>−66.6</td><td>6</td><td>regular</td></tr><tr><td>2021-12-31</td><td>−31.0</td><td>−97.4</td><td>66.4</td><td>6</td><td>regular</td></tr><tr><td>2023-12-29</td><td>−14.0</td><td>−73.8</td><td>59.8</td><td>6</td><td>regular</td></tr><tr><td>2024-02-09</td><td>−54.0</td><td>−112.2</td><td>58.2</td><td>6</td><td>regular</td></tr><tr><td>2022-12-30</td><td>−221.0</td><td>−277.8</td><td>56.8</td><td>6</td><td>regular</td></tr><tr><td>2023-02-10</td><td>−100.0</td><td>−154.7</td><td>54.7</td><td>6</td><td>regular</td></tr><tr><td>2021-06-11</td><td>16.0</td><td>69.6</td><td>−53.6</td><td>6</td><td>regular</td></tr></tbody></table>
+<p>Three of the eight are <b>Christmas weeks</b>, and in each the model forecast a far larger withdrawal than EIA reported. That is consistent with an omitted holiday effect, which neither weather nor harmonics can represent: Christmas weeks also show large positive errors in the training residuals and in the two test Christmas weeks. The 2022-12-30 week is confounded by Winter Storm Elliott, and the week ending 2021-06-11 (also in Table 24) is not a forecasting failure at all: it contains a 51 Bcf Pacific reclassification that EIA counts in the net change. A holiday term is the obvious fix, but adding it now would be a post-test change. Its value can only be judged on the prospective holdout, so it is listed as a limitation, not a result. The largest miss overall, the week ending 10 January 2025, had only five observed days: its origin was the holiday-shifted Wednesday release of 8 January.</p>
+</section>
+
+<!-- 13 -->
+<section>
+<h2><span class="num">13</span>What we can and cannot claim</h2>
+<div class="tcap">Table 25. <span>The claims ledger. Every statement in a paper built from this project should map to a row here.</span></div>
+<table class="small claim">
+<thead><tr><th>Claim</th><th>Evidence</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Public weather data, observed up to the release, makes the weekly storage change far more forecastable one week ahead than the five-year average.</td><td>Validation and test, every weather model; on test every weather model's bootstrap interval against <code>avg5</code> excludes zero (posthoc/out/boot_vs_avg5.csv); holds at weather lag 2.</td><td><span class="status st-ok">Supported</span></td></tr>
+<tr><td>The nonlinear TVP model (<code>tvp_nl</code>) is the best one-week-ahead forecaster.</td><td>Best on validation (selected) and on the pre-registered test, significantly better than <code>ols_ar1</code> (p = 0.0002); validation alone not significant after Holm (0.080). No route to "established" under §5.4.</td><td><span class="status st-part">Selected; test-significant; not "supported" by contract §5.3</span></td></tr>
+<tr><td>Deploying <code>tvp_nl</code> one week ahead is justified.</td><td>Contract §8: selected under §5 and holds its sign on the test; gain present in every test year and in 62% of weeks (final audit). It also holds under the realistic two-day NOAA posting: 16.02 against 18.75, p = 0.0001. This is a contract condition, not a decision analysis, and most of the gain is reproduced by simpler components (Table 28).</td><td><span class="status st-ok">Meets the contract condition</span></td></tr>
+<tr><td>Deploying the selected ARIMA at h = 2 or 4 is justified.</td><td>It is worse than the five-year average on test (+1.25, +1.46 Bcf); the five-year average has the lowest test MAE at h = 4.</td><td><span class="status st-no">Not supported</span></td></tr>
+<tr><td>Weather sensitivity drifts over time.</td><td>Nonlinear design removes most of the apparent drift (Figure 6); the §5.5 comparator lacks error correction. Post-test (Table 28): a nonlinear regression with error correction scores 14.13 on test (p = 0.087 vs <code>tvp_nl</code>), and intercept-only drift scores 13.47 (p = 0.679). The §5.5 condition was formally met; withdrawing the claim is a deliberate, conservative deviation.</td><td><span class="status st-no">Not supported</span></td></tr>
+<tr><td>Beyond one week, a model can beat the five-year average.</td><td>Test: the selected ARIMA is worse than <code>avg5</code>, with bootstrap intervals including zero; <code>tvp_nl</code>'s h = 2 test win reverses its validation sign.</td><td><span class="status st-no">Not supported</span></td></tr>
+<tr><td>A good weather forecast would sharply improve accuracy beyond one week.</td><td>The perfect-weather scenario cuts h = 2 MAE from about 30 to about 13 Bcf on test. It is a scenario, an upper bound, not a forecast. Structure also matters: the linear TVP with perfect weather is far worse at h = 4.</td><td><span class="status st-ok">Supported, as a bound</span></td></tr>
+<tr><td>Conformal intervals give calibrated coverage where Gaussian intervals do not.</td><td>Marginally yes: about 0.80 overall on validation and test (Gaussian 0.52–0.65 at h ≥ 2). By season no: 0.96–0.99 in injection weeks and 0.44–0.56 in withdrawal weeks on test at h ≥ 2 (post-test).</td><td><span class="status st-part">Marginal only</span></td></tr>
+<tr><td>Adaptive (ACI) intervals improve on split conformal.</td><td>Best γ is the smallest on the grid; on this grid ACI was no better than split conformal and usually slightly worse (higher interval score in 24 of 30 validation cells).</td><td><span class="status st-no">Not supported</span></td></tr>
+<tr><td>Public data can match professional consensus estimates.</td><td>Not tested: no consensus data were collected, and no sourced figure for consensus accuracy was found.</td><td><span class="status st-no">Not tested</span></td></tr>
+</tbody></table>
+<h3>The live holdout</h3>
+<p>The only evidence untouched by any decision is the prospective holdout. Each week, after EIA's release, the frozen protocol issues forecasts for the next 1, 2 and 4 reports, and they are committed to git before the first target is released. The first issue (as of the 25 November 2026 release, issued 2026-12-01 09:24) is in Table 26. It is a Wednesday release, so the h = 1 forecasts have five observed days, not six.</p>
+<div class="tcap">Table 26. <span>First prospective issue: selected and reference models, 80% Gaussian bands (results/prospective/issued_2026-11-25.csv).</span></div>
+<table class="num small"><thead><tr><th>Target week</th><th>h</th><th>Model</th><th>Forecast (Bcf)</th><th>80% low</th><th>80% high</th><th>Days observed</th></tr></thead><tbody><tr><td>2026-11-27</td><td>1</td><td>ols_ar1</td><td>−17.3</td><td>−40.7</td><td>6.1</td><td>4</td></tr><tr><td>2026-11-27</td><td>1</td><td>tvp_nl</td><td>−21.2</td><td>−40.0</td><td>−2.4</td><td>4</td></tr><tr><td>2026-12-04</td><td>2</td><td>ols_ar1</td><td>−75.6</td><td>−102.0</td><td>−49.3</td><td>0</td></tr><tr><td>2026-12-04</td><td>2</td><td>tvp_nl</td><td>−82.7</td><td>−102.9</td><td>−62.5</td><td>0</td></tr><tr><td>2026-12-18</td><td>4</td><td>ols_ar1</td><td>−116.1</td><td>−143.4</td><td>−88.8</td><td>0</td></tr><tr><td>2026-12-18</td><td>4</td><td>tvp_nl</td><td>−128.1</td><td>−150.3</td><td>−105.8</td><td>0</td></tr></tbody></table>
+</section>
+
+<!-- 14 -->
+<section>
+<h2><span class="num">14</span>Limitations and open issues</h2>
+<h4>Data</h4>
+<ul>
+<li><b>Final vintage, not first print.</b> Scores are against revised values. The real-time forecaster faced the unrevised first print plus revision noise. Not measured.</li>
+<li><b>Release dates before 2025 are rule-based.</b> The rule matches every regular holiday EIA published for 2025–26 but cannot reproduce irregular events (such as a day of mourning) in earlier years.</li>
+<li><b>NOAA availability is assumed</b> to be next morning. The lag-2 run shows what one day of delay costs.</li>
+<li><b>CONUS-aggregate weather.</b> One national HDD hides regional patterns. The regional extension was dropped to keep the scope focused.</li>
+</ul>
+<h4>Models</h4>
+<ul>
+<li><b>No supply, LNG-export, power-burn or holiday inputs.</b> The seasonal calendar alone explains 0.785 of test variance and observed weather raises it to 0.967 at h = 1; the remaining error is not attributed to any particular source. The Christmas-week misses are one visible gap.</li>
+<li><b>TVP innovations keep annual autocorrelation.</b> Two harmonics are not enough to remove it.</li>
+<li><b>The "December refit" detail.</b> For the first h − 1 targets of each period, the backtest refits at its first processed origin in the preceding December, rather than at the year's first origin. At most three targets per horizon; disclosed, not changed.</li>
+</ul>
+<h4>Evaluation</h4>
+<ul>
+<li><b>Validation is not untouched for the novel candidates.</b> They were designed after the first audit and after seeing Figure 6. Confirmatory weight rests on the test and the prospective holdout.</li>
+<li><b>The §5.5 drift test was badly specified.</b> Reported as is.</li>
+<li><b>The five-year average is approximated</b> by calendar matching, not EIA's exact methodology.</li>
+<li><b>The prospective holdout is slow to decide.</b> The paired loss difference has SD ≈ 10 Bcf. Confirming a 3.1 Bcf gain needs about 80 scored weeks; the validation-sized 1.4 Bcf gain needs about 390. One winter will not settle it.</li>
+<li><b>Test-suite gaps.</b> There is no perturbation test for <code>tvp_nl</code>, <code>ols_nl</code> or the ARIMA (the final audit re-derived their forecasts independently instead). The <code>Forecaster</code> class used for live forecasts bypasses the test seal by design.</li>
+<li><b>Single test window.</b> 151 weeks is enough for the h = 1 conclusion (p ≈ 0.0002) but thin for subgroup claims, especially holiday-rule weeks.</li>
+</ul>
+<h4>Open items</h4>
+<ol>
+<li>Keep issuing the prospective holdout weekly. Report the scored weeks by the deadline, labelled as a small sample.</li>
+<li>Make the code accessible: push to a repository, or attach a zip without <code>data/raw</code>.</li>
+<li>Finish the AI disclosure. It should state what Claude did and what <i>you</i> personally checked, using the checklist in §16.</li>
+<li>Write the paper from this guide's claims ledger.</li>
+</ol>
+</section>
+
+<!-- 15 -->
+<section>
+<h2><span class="num">15</span>The final independent audit</h2>
+<p>The complete evaluation was audited again with Prompt Card 7.7, by a fresh sub-agent that had none of the builder's reasoning. Its instructions were to recompute selected rows from raw data, check the commit order, and state which claims survive. It was barred from reopening the test, and allowed to recompute anything from the saved test forecasts.</p>
+<p><b>What it found, in one paragraph.</b> The auditor rebuilt every saved forecast from the raw EIA and NOAA files with its own code: its own calendar, climatology, Friday–Thursday sums, regressions, Kalman filter, Diebold–Mariano, Holm, bootstrap and conformal intervals. It reproduced 12,540 validation rows, 9,060 test rows, 4,077 lag-2 rows and all 45 prospective rows, with a largest difference of 2.6 × 10<sup>−13</sup>. It found no look-ahead, no unequal case sets, no metric errors and no contamination of the test. <b>What failed was wording, not numbers.</b> Several written claims said more than the evidence, and one reporting statement was false. Every correction below has been applied to this guide, the plan and the scope review.</p>
+<div class="tcap">Table 27. <span>Final audit, condensed (full report: docs/audit/audit_7.7_final.md).</span></div>
+<table class="small">
+<thead><tr><th style="width:4%">#</th><th style="width:28%">Check</th><th style="width:15%">Result</th><th>Evidence and action</th></tr></thead>
+<tbody>
+<tr><td>1–2</td><td>Data lineage; split counts</td><td><span class="status st-ok">Pass</span></td><td>Actuals match on every row; raw-file hashes equal the prospective manifest; 521/209/151 weeks.</td></tr>
+<tr><td>3</td><td>Commit order</td><td><span class="status st-ok">Pass</span> (local clock)</td><td>Freeze → validation → amendment → intervals → prospective → test script → test results.</td></tr>
+<tr><td>4</td><td>Post-freeze refactor into <code>Forecaster</code></td><td><span class="status st-ok">Pass</span></td><td>Reproduces the committed validation and warm-up tables exactly.</td></tr>
+<tr><td>5</td><td>Release calendar</td><td><span class="status st-ok">Pass</span> / conditional</td><td>Every origin reproduced. EIA's published dates and the pre-2025 rule could not be checked offline.</td></tr>
+<tr><td>6–8</td><td>Weather window; origin safety; equal cases</td><td><span class="status st-ok">Pass</span></td><td>Friday–Thursday sums, cutoffs and case sets reproduce on every row.</td></tr>
+<tr><td>9</td><td>"December refit" detail</td><td><span class="status st-ok">Pass</span>, immaterial</td><td>4 cases per period, none at h = 1; MAE moves ≤ 0.023 Bcf; no selection or test result changes.</td></tr>
+<tr><td>10</td><td>Credible baselines</td><td><span class="status st-part">Partial</span></td><td>There is no nonlinear model with error correction. The auditor's validation-only check of one scores 14.32 against <code>tvp_nl</code> 14.09 (p = 0.67). <b>Action:</b> the drift claim is marked not supported (§13).</td></tr>
+<tr><td>11–16</td><td>Re-derivation; metrics; selection rule and frozen constants; DM and Holm; bootstrap; test intervals</td><td><span class="status st-ok">Pass</span></td><td>All cells reproduce. The h = 2 tie rule was applied correctly (27.07 ≤ 26.77 + 0.5). Validation Holm p for <code>tvp_nl</code> is 0.080, so it is not supported even one-sided (0.060).</td></tr>
+<tr><td>17</td><td>Dry run as a safeguard</td><td><span class="status st-part">Pass / weak</span></td><td>The numbers match, but the script's one assertion is true by construction. <b>Action:</b> stated in §10.</td></tr>
+<tr><td>18</td><td>Interval reporting</td><td><span class="status st-no">Fail</span></td><td>We said the conformal cap never bound; it bound for ACI γ = 0.05 (27 validation, 2 test cells). The contract is silent on intervals for a non-weather selection. <b>Action:</b> corrected in §7.5 and §11.</td></tr>
+<tr><td>19</td><td>Prospective issue</td><td><span class="status st-ok">Pass</span></td><td>All 45 rows reproduce: cutoff Tuesday 24 Nov, 5 observed days at h = 1 (a Wednesday release), refit week 2026-01-02. Issued five days after its origin.</td></tr>
+<tr><td>20</td><td>Contamination and selection history</td><td><span class="status st-ok">Pass</span></td><td>No committed file before the test commit holds a test-period error.</td></tr>
+<tr><td>21</td><td>Accuracy of written claims</td><td><span class="status st-no">Fail</span></td><td>"Untouched test", a route to "established", the drift attribution, "structure is not the missing input", "avg5 does not degrade", "every model 65–93". <b>Action:</b> all reworded here and in the plan.</td></tr>
+<tr><td>22</td><td>Stale documentation</td><td><span class="status st-no">Fail</span></td><td>The <code>avg5</code> docstring and plan §1/§3 described the old method. <b>Action:</b> updated.</td></tr>
+<tr><td>23</td><td>NOAA next-morning assumption</td><td><span class="status st-part">Conditional</span></td><td>One day later costs 2.2–2.9 Bcf at h = 1 on test; <code>tvp_nl</code> stays best.</td></tr>
+<tr><td>24</td><td>Test suite</td><td><span class="status st-ok">Pass</span> (gaps)</td><td>14 pass. There is no perturbation test for <code>tvp_nl</code>, <code>ols_nl</code> or the ARIMA (listed in §14).</td></tr>
+</tbody></table>
+<h3>The preliminary audit's failures, revisited</h3>
+<ul>
+<li><b>Weather window:</b> fixed everywhere, chosen on training data only.</li>
+<li><b>Five-year average:</b> fixed and tested.</li>
+<li><b>Missing error-correction baseline:</b> fixed for the linear model. The same gap reappears one level up, for the nonlinear model (row 10).</li>
+<li><b>Test seal:</b> fixed, with a code guard and disclosure. The live-forecast class bypasses the guard by design.</li>
+<li><b>Rule timing:</b> fixed; provable by local timestamps only.</li>
+<li><b>Release calendar and interval score:</b> fixed.</li>
+<li><b>Coverage by season:</b> still not reported.</li>
+</ul>
+<h3>The auditor's revised conclusion</h3>
+<ul>
+<li><b>h = 1:</b> <code>tvp_nl</code> was selected by the frozen rule and kept its sign on the test: 3.15 Bcf better than <code>ols_ar1</code>, p = 0.0002, present in every year and in 62% of weeks. Under contract §8 that permits deployment at h = 1, conditional on NOAA's timing. It is not a supported, confirmed or established novelty claim, and the frozen contract offers no way to make it one. The "drifting coefficients" explanation is unsupported.</li>
+<li><b>h = 2 and 4:</b> the selected ARIMA fails the deployment condition. The five-year average remains competitive and has the lowest test MAE at h = 4.</li>
+<li><b>Intervals:</b> the selected Gaussian intervals under-cover; conformal intervals hold nominal coverage on the test.</li>
+<li><b>New data:</b> the test is spent. Any novelty claim, mechanism claim or post-test change needs new data, and only the prospective holdout qualifies. At SD ≈ 10 Bcf it needs about 80 scored weeks to confirm the test-sized gain.</li>
+</ul>
+<div class="box teach"><span class="label">Teach · what this audit shows about the process</span>The first audit changed the conclusions. The second changed only the wording. That is what a converging evaluation looks like: the numbers stopped moving, and the remaining work was making the prose say exactly what the numbers support and no more. Notice also which mistakes survived to the second audit. They were statements of the kind "X never happened" and "Y does not change", universal claims written from memory rather than computed. Compute negative statements as carefully as positive ones.</div>
+
+</section>
+
+<!-- 15b -->
+<section>
+<h2><span class="num">15b</span>The multi-agent audit (2026-12-01) and what it changed</h2>
+<p>A third review ran eight independent auditors and a separate synthesis agent that cross-examined them. The eight covered: the research question, data and leakage, code, statistics, numerical claims, citations, an adversarial reviewer, and assignment compliance. Full reports are in <code>docs/audit/multi/</code>; the synthesis is <code>SYNTHESIS.md</code>.</p>
+<p><b>What it found.</b> 0 critical, 6 high, 12 medium and 10 low findings. No leakage: the data auditor corrupted every value after a cutoff at three origins, and none of 990 earlier forecasts moved. No result needed to change. What changed is how large the one-week gain is in real use, what it should be attributed to, and how the intervals are described:</p>
+<ul>
+<li><b>Weather posting.</b> Three snapshots of NOAA's files show each day posted two days later, not the next morning. Every h = 1 headline is now given at lag 1 (pre-registered) and lag 2 (realistic). At lag 2, <code>tvp_nl</code> scores 16.02 against 18.75 for <code>ols_ar1</code> (p = 0.0001, bootstrap [−4.16, −1.32]); its Gaussian 80% interval then covers 0.68.</li>
+<li><b>Attribution.</b> No pre-specified candidate combined a nonlinear weather response with error correction, so the drifting coefficients could not be separated from those simpler ingredients. The post-test ablation in Table 28 shows they are not what wins.</li>
+<li><b>Intervals by season</b> (Table 29). Calibration holds only on average. In winter, when surprises matter, coverage falls far below nominal.</li>
+<li><b>Optimizer.</b> The 2026 refit of <code>tvp_nl</code> stopped at a local optimum (Table 30). The saved numbers are the frozen estimator's valid output and stay; the better optimum is disclosed.</li>
+<li><b>Data.</b> The target includes EIA's reclassifications (2021-06-11: 51 Bcf, Pacific). Dropping that week moves the validation p from 0.040 to 0.044.</li>
+<li><b>Wording.</b> Several sentences overclaimed or had no source (an analyst-consensus accuracy figure, "novel", "floor", causal statements about holidays, LNG and drift). They are corrected in this guide, in <code>docs/PLAN.md</code> (marked "Corrected 2026-12-01"), and in the authoritative claim set <code>docs/CLAIMS.md</code>.</li>
+</ul>
+<p>Every number in this section is <b>post-test and exploratory</b>, from <code>posthoc/run_posthoc.py</code>. That script ran a fixed, complete list of diagnostics, each reproducing a saved control first. Contract Amendment 2, committed before the first live target's release, adds the lag-2 rows and the two comparators to the prospective holdout, the only place they can be judged without hindsight. It also defines what "agrees" means: <code>tvp_nl</code> against <code>ols_ar1</code>, h = 1, lag 2, tested once at 87 scored weeks.</p>
+<div class="tcap">Table 28. <span>Post-test ablation at h = 1: a nonlinear regression with one-week error correction (<code>ols_nl_ar1</code>) and a nonlinear model with only the intercept drifting (<code>tvp_nl_int</code>), each against <code>tvp_nl</code> and <code>ols_ar1</code> on identical cases (posthoc/out/ablation.csv).</span></div>
+<table class="num small"><thead><tr><th>Period</th><th>Weather lag</th><th>Comparator</th><th>Against</th><th>n</th><th>Comparator MAE</th><th>Against MAE</th><th>DM stat</th><th>p</th></tr></thead><tbody><tr><td>validation</td><td>1</td><td>ols_nl_ar1</td><td>tvp_nl</td><td>209</td><td>14.321</td><td>14.086</td><td>0.425</td><td>0.671</td></tr><tr><td>validation</td><td>1</td><td>ols_nl_ar1</td><td>ols_ar1</td><td>209</td><td>14.321</td><td>15.523</td><td>−2.397</td><td>0.017</td></tr><tr><td>validation</td><td>1</td><td>tvp_nl_int</td><td>tvp_nl</td><td>209</td><td>14.472</td><td>14.086</td><td>0.677</td><td>0.499</td></tr><tr><td>validation</td><td>1</td><td>tvp_nl_int</td><td>ols_ar1</td><td>209</td><td>14.472</td><td>15.523</td><td>−1.585</td><td>0.115</td></tr><tr><td>test</td><td>1</td><td>ols_nl_ar1</td><td>tvp_nl</td><td>151</td><td>14.128</td><td>13.265</td><td>1.723</td><td>0.087</td></tr><tr><td>test</td><td>1</td><td>ols_nl_ar1</td><td>ols_ar1</td><td>151</td><td>14.128</td><td>16.412</td><td>−3.934</td><td>0.000</td></tr><tr><td>test</td><td>1</td><td>tvp_nl_int</td><td>tvp_nl</td><td>151</td><td>13.469</td><td>13.265</td><td>0.414</td><td>0.679</td></tr><tr><td>test</td><td>1</td><td>tvp_nl_int</td><td>ols_ar1</td><td>151</td><td>13.469</td><td>16.412</td><td>−3.557</td><td>0.001</td></tr><tr><td>test</td><td>2</td><td>ols_nl_ar1</td><td>tvp_nl</td><td>151</td><td>16.889</td><td>16.024</td><td>1.930</td><td>0.055</td></tr><tr><td>test</td><td>2</td><td>ols_nl_ar1</td><td>ols_ar1</td><td>151</td><td>16.889</td><td>18.746</td><td>−3.726</td><td>0.000</td></tr><tr><td>test</td><td>2</td><td>tvp_nl_int</td><td>tvp_nl</td><td>151</td><td>16.771</td><td>16.024</td><td>1.594</td><td>0.113</td></tr><tr><td>test</td><td>2</td><td>tvp_nl_int</td><td>ols_ar1</td><td>151</td><td>16.771</td><td>18.746</td><td>−2.764</td><td>0.006</td></tr></tbody></table>
+<div class="tcap">Table 29. <span>80% interval coverage by season, ranges across the five weather models (posthoc/out/coverage_by_season.csv). "Gauss perfect weather" uses the realized target-week weather.</span></div>
+<table class="small"><thead><tr><th>Period</th><th>Method</th><th>Season</th><th>h = 1</th><th>h = 2</th><th>h = 4</th></tr></thead><tbody><tr><td>test</td><td>gauss_deployable</td><td>injection</td><td>0.76–0.90</td><td>0.63–0.79</td><td>0.70–0.77</td></tr><tr><td>test</td><td>gauss_deployable</td><td>withdrawal</td><td>0.61–0.71</td><td>0.29–0.41</td><td>0.31–0.44</td></tr><tr><td>test</td><td>gauss_perfect_weather</td><td>injection</td><td>0.79–0.89</td><td>0.74–0.85</td><td>0.78–0.84</td></tr><tr><td>test</td><td>gauss_perfect_weather</td><td>withdrawal</td><td>0.69–0.78</td><td>0.64–0.78</td><td>0.71–0.86</td></tr><tr><td>test</td><td>split_conformal</td><td>injection</td><td>0.86–0.96</td><td>0.96–0.99</td><td>0.97–0.99</td></tr><tr><td>test</td><td>split_conformal</td><td>withdrawal</td><td>0.59–0.73</td><td>0.49–0.56</td><td>0.44–0.56</td></tr><tr><td>validation</td><td>gauss_deployable</td><td>injection</td><td>0.77–0.86</td><td>0.59–0.80</td><td>0.64–0.78</td></tr><tr><td>validation</td><td>gauss_deployable</td><td>withdrawal</td><td>0.60–0.76</td><td>0.38–0.52</td><td>0.40–0.59</td></tr><tr><td>validation</td><td>gauss_perfect_weather</td><td>injection</td><td>0.79–0.85</td><td>0.72–0.80</td><td>0.72–0.80</td></tr><tr><td>validation</td><td>gauss_perfect_weather</td><td>withdrawal</td><td>0.69–0.78</td><td>0.69–0.78</td><td>0.70–0.86</td></tr><tr><td>validation</td><td>split_conformal</td><td>injection</td><td>0.85–0.91</td><td>0.93–0.98</td><td>0.93–0.98</td></tr><tr><td>validation</td><td>split_conformal</td><td>withdrawal</td><td>0.67–0.74</td><td>0.59–0.63</td><td>0.58–0.65</td></tr></tbody></table>
+<div class="tcap">Table 30. <span>The 2026 <code>tvp_nl</code> refit: the frozen fit (a local optimum) against a better optimum found with 40 extra random starts, test rows with 2026 targets replaced (posthoc/out/refit_2026.csv).</span></div>
+<table class="num small"><thead><tr><th>2026 refit</th><th>nll</th><th>q_HDD</th><th>h</th><th>tvp_nl test MAE</th><th>ols_ar1 test MAE</th><th>DM p vs ols_ar1</th></tr></thead><tbody><tr><td>frozen_local_optimum</td><td>3,408.1286</td><td>0.6480</td><td>1</td><td>13.2648</td><td>16.4118</td><td>0.0002</td></tr><tr><td>frozen_local_optimum</td><td>3,408.1286</td><td>0.6480</td><td>2</td><td>30.4158</td><td>32.7240</td><td>0.0063</td></tr><tr><td>frozen_local_optimum</td><td>3,408.1286</td><td>0.6480</td><td>4</td><td>31.4164</td><td>33.4088</td><td>0.0801</td></tr><tr><td>better_optimum</td><td>3,403.7547</td><td>36.1588</td><td>1</td><td>13.5613</td><td>16.4118</td><td>0.0007</td></tr><tr><td>better_optimum</td><td>3,403.7547</td><td>36.1588</td><td>2</td><td>30.3144</td><td>32.7240</td><td>0.0048</td></tr><tr><td>better_optimum</td><td>3,403.7547</td><td>36.1588</td><td>4</td><td>31.8954</td><td>33.4088</td><td>0.2019</td></tr></tbody></table>
+</section>
+
+<!-- 16 -->
+<section>
+<h2><span class="num">16</span>Your audit checklist</h2>
+<p>Work through these in order. Each takes a few minutes, and together they cover every claim in the ledger. Commands run from <code>~/ml4ts_natgas</code>.</p>
+<table class="small">
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Check</th><th style="width:40%">How</th><th>Expected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Tests pass</td><td><code>.venv/bin/python -W ignore -m pytest -q tests</code></td><td>14 passed</td></tr>
+<tr><td>2</td><td>Contract frozen before results</td><td><code>git log --format='%h %ad %s' --date=iso</code></td><td>Freeze → validation → Amendment 1 → intervals → test script → test results, in that order (Table 10)</td></tr>
+<tr><td>3</td><td>The test script did not change between commit and run</td><td><code>git diff 68a8bf8 HEAD -- run_test.py</code></td><td>No difference</td></tr>
+<tr><td>4</td><td>Recompute a headline number from the saved forecasts</td><td><code>python -c "import pandas as p; f=p.read_csv('results/test_forecasts.csv'); x=f[(f.model=='tvp_nl')&amp;(f['info']=='observed_plus_normal')&amp;(f.h==1)]; print(len(x), x.error.abs().mean())"</code></td><td>151, 13.26</td></tr>
+<tr><td>5</td><td>Equal cases</td><td>Count rows per (model, info, h) in each forecast file</td><td>209 (validation) and 151 (test) everywhere</td></tr>
+<tr><td>6</td><td>One forecast by hand</td><td>The §6 snippet</td><td>−241.687</td></tr>
+<tr><td>7</td><td>The weather cutoff</td><td>In <code>results/test_forecasts.csv</code>, compare <code>weather_cutoff</code> to <code>origin</code></td><td>Always origin − 1 day; <code>days_observed</code> 6 on regular Thursdays at h = 1, 5 on Wednesday releases, 0 at h ≥ 2</td></tr>
+<tr><td>8</td><td>The five-year average</td><td>Pick a target; average the reported weeks nearest the same date in the previous five years</td><td>Matches <code>avg5</code> in the forecast file (see <code>test_five_year_average_matches_calendar_date</code>)</td></tr>
+<tr><td>9</td><td>The window choice used training only</td><td><code>.venv/bin/python -W ignore choose_window.py</code></td><td>Table 1; the script filters to weeks ≤ 2019-12-27</td></tr>
+<tr><td>10</td><td>DM and Holm</td><td>Recompute the h = 1 test DM from the saved errors with <code>natgas.backtest.dm_test</code></td><td>p = 0.0002</td></tr>
+<tr><td>11</td><td>Coverage</td><td>From <code>results/test_intervals.csv</code>, read split-conformal 80% coverage</td><td>About 0.76–0.84 for every weather model and horizon</td></tr>
+<tr><td>12</td><td>The prospective issue is untouched</td><td><code>git log -- results/prospective</code>; re-issue for a past week with <code>tests/test_prospective.py</code></td><td>Committed before 2026-12-03 10:30 ET; the test passes</td></tr>
+<tr><td>13</td><td>Rebuild this guide</td><td><code>.venv/bin/python -W ignore docs/guide/build_guide.py</code></td><td>The same numbers (every one is read from <code>results/</code>)</td></tr>
+</tbody></table>
+<div class="box teach"><span class="label">Teach · what an auditor is really checking</span>Not "is the model good?" but four narrower questions. Could this number have been produced on the day? Was every model compared on the same cases? Was every decision made before the evidence that could have biased it? Does each written claim say no more than its evidence supports? If all four hold, a negative result is as valuable as a positive one.</div>
+</section>
+
+<!-- A -->
+<section>
+<h2><span class="num">A</span>File map and commands</h2>
+<table class="small">
+<thead><tr><th style="width:34%">File</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>natgas/data.py</code></td><td>Storage and weather loaders; the release calendar; Pacific recovery</td></tr>
+<tr><td><code>natgas/info.py</code></td><td>Origin-safe climatology; the Friday–Thursday window; information sets</td></tr>
+<tr><td><code>natgas/models.py</code></td><td>Baselines, ARIMA, regressions, TVP (Kalman)</td></tr>
+<tr><td><code>natgas/backtest.py</code></td><td><code>Forecaster</code>, rolling-origin backtest, scores, DM, Holm, test seal</td></tr>
+<tr><td><code>natgas/intervals.py</code></td><td>Split conformal and ACI</td></tr>
+<tr><td><code>natgas/prospective.py</code></td><td>Weekly live forecasts and scoring</td></tr>
+<tr><td><code>choose_window.py</code>, <code>choose_arima.py</code></td><td>Training-only design choices</td></tr>
+<tr><td><code>run_validation.py</code>, <code>run_intervals.py</code>, <code>run_test.py</code>, <code>run_diagnostics.py</code></td><td>The four analysis stages</td></tr>
+<tr><td><code>docs/contract/EVALUATION_CONTRACT.md</code></td><td>The frozen evaluation contract and Amendment 1</td></tr>
+<tr><td><code>docs/audit/</code></td><td>Both Card 7.7 audits</td></tr>
+<tr><td><code>docs/PLAN.md</code>, <code>docs/SCOPE_REVIEW.md</code></td><td>The running plan and the course-requirement review</td></tr>
+<tr><td><code>results/</code></td><td>Every forecast table and score (committed)</td></tr>
+</tbody></table>
+<pre>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m natgas.fetch
+.venv/bin/python -W ignore -m pytest -q tests
+.venv/bin/python -W ignore choose_window.py &amp;&amp; .venv/bin/python -W ignore choose_arima.py
+.venv/bin/python -W ignore run_validation.py &amp;&amp; .venv/bin/python -W ignore run_intervals.py
+.venv/bin/python -W ignore run_test.py --dry-run          # the test itself has been opened; --open refuses now
+.venv/bin/python -W ignore run_diagnostics.py &amp;&amp; .venv/bin/python -W ignore make_figures.py</pre>
+<p>Raw data are re-downloaded by the fetch step. EIA's history is the latest vintage, so a later fetch can differ slightly where EIA has revised a week.</p>
+</section>
+
+<section>
+<h2><span class="num">B</span>Glossary</h2>
+<dl>
+<dt>ACI</dt><dd>Adaptive conformal inference: conformal intervals whose miscoverage level is adjusted after each outcome.</dd>
+<dt>Bcf</dt><dd>Billion cubic feet of natural gas.</dd>
+<dt>Climatology</dt><dd>The expected value of a calendar day's weather, from past years only.</dd>
+<dt>Conformal interval</dt><dd>An interval whose width is an empirical quantile of recent absolute errors; it makes no distributional assumption.</dd>
+<dt>Diebold–Mariano test</dt><dd>A test of equal predictive accuracy on paired forecast losses, robust to serial correlation.</dd>
+<dt>Gas day</dt><dd>The industry's accounting day; EIA's Friday-morning measurement means a report week is the gas days Friday to Thursday.</dd>
+<dt>HDD / CDD</dt><dd>Heating / cooling degree days: max(0, 65 − T) and max(0, T − 65) for a day's mean temperature T in °F.</dd>
+<dt>Holm adjustment</dt><dd>A step-down correction controlling the chance of any false positive among several tests.</dd>
+<dt>Information set</dt><dd>How the target week's weather is filled in at the origin.</dd>
+<dt>Kalman filter</dt><dd>The recursion that updates the estimate of a hidden state (here, regression coefficients) as each observation arrives.</dd>
+<dt>Leakage</dt><dd>Any route by which information from after the origin reaches a forecast or a modelling decision.</dd>
+<dt>MASE</dt><dd>Mean absolute scaled error: MAE divided by a fixed training-period scale.</dd>
+<dt>Mincer–Zarnowitz regression</dt><dd>A regression of outcomes on forecasts; slope 1 and intercept 0 indicate an unbiased, efficient forecast.</dd>
+<dt>Origin</dt><dd>The day a forecast is issued; here, an EIA release day.</dd>
+<dt>Prospective holdout</dt><dd>Live forecasts committed before the outcomes exist.</dd>
+<dt>Rolling origin</dt><dd>Repeatedly forecasting from successive origins, each using only data available at that origin.</dd>
+<dt>TVP</dt><dd>Time-varying-parameter regression: coefficients follow random walks, estimated with a Kalman filter.</dd>
+</dl>
+</section>
+
+</body>
+</html>

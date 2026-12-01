@@ -1,0 +1,80 @@
+# AI-use disclosure (DRAFT for the paper, 2026-12-01)
+
+This draft records what the repository shows. **The student must complete the parts marked STUDENT and remove this banner.**
+The student is responsible for every submitted statement, citation, result and line of code.
+
+## 1. Tools
+
+- **Claude (Anthropic)**, model Claude Opus 5.5, used through Claude Code, the agentic coding tool. All 12+ commits in this
+  repository carry a `Co-Authored-By: Claude Opus 5.5` trailer.
+- **Claude sub-agents** (the same model family) ran every review:
+  - the two Card 7.7 audits (`docs/audit/audit_7.7_preliminary.md`, `docs/audit/audit_7.7_final.md`);
+  - the eight-agent audit and its synthesis (`docs/audit/multi/`);
+  - one web-fetch agent that read EIA's methodology and schedule pages.
+- STUDENT: list any other AI tools used (for example for the paper text or the video).
+
+## 2. Tasks AI was used for
+
+- **Locating and extracting material:** the course materials and the 23 ML4TS prompt cards (`docs/prompt_cards/`).
+- **Code:** all of it, covering data loaders, release calendar, climatology, models, backtest, intervals, tests, the
+  prospective holdout and the figures.
+- **Documents:** the evaluation contract and its amendments; the plan (`docs/PLAN.md`); the scope review; the claim set
+  (`docs/CLAIMS.md`); the methods-and-results guide (`docs/guide/`).
+- **Analysis:** running every experiment (validation, the one test opening, the post-test diagnostics in `posthoc/`).
+- **Review:** every review of the work. **No human review is recorded in the repository.** STUDENT: add any instructor or
+  peer feedback received and how it was addressed, or state that none was received. The AI audits must not be presented as
+  course review.
+
+## 3. How generated code and claims were verified
+
+**Recorded in the repository** (automated, AI-run):
+- **Tests:** 15 automated tests, covering perturbation tests for leakage, the test seal, the release calendar, the five-year
+  average, conformal intervals, and the prospective issue against the backtest.
+- **Independent re-derivations:** three independent AI audits rebuilt the saved forecasts from the raw data with their own
+  code and reproduced them (largest difference about 1e-13).
+- **Regeneration:** `regenerate_test_tables.py` regenerates every test table byte-identically from the saved forecasts.
+- **Controls:** every post-test diagnostic first reproduces a saved control (`posthoc/run_posthoc.py`).
+- **Timestamps:** commit order shows the contract, its amendments and the test script were committed before the results
+  they govern. These are local-clock timestamps only.
+
+**STUDENT, personal checks.** Run the 13-step checklist in `docs/guide/ML4TS_natgas_methods_and_results.pdf` §16 and record
+the date and result of each step here. At minimum:
+- tests pass;
+- recompute one headline MAE from `results/test_forecasts.csv`;
+- reproduce the worked-example forecast by hand (−241.687);
+- check the commit order;
+- open the EIA and NOAA source pages and confirm the definitions used;
+- read every cited reference before citing it.
+
+## 4. Important corrections made after auditing AI output
+
+Each of these was an error or overclaim in AI-generated work, found by review and then fixed:
+
+**First Card 7.7 audit** (preliminary run):
+- The weather window was off by one day. It is now Friday–Thursday, per EIA's 9:00 a.m. Friday measurement.
+- The five-year average drifted 1.24 days a year. It is now calendar-aligned (31.28 → 29.48 on validation).
+- An error-correcting baseline was missing: `ols_ar1` was added, and the TVP's apparent advantage disappeared.
+- Test-period statistics had leaked into the plan.
+- The selection rule had been written after the results. The contract was then frozen by commit before any rerun.
+
+**Final Card 7.7 audit:**
+- "Untouched test" and a route to "established" were overstated.
+- Drift attribution was unsupported.
+- The claim that the conformal cap never bound was false: it bound in 29 cells.
+- Stale documentation.
+
+**Eight-agent audit** (`docs/audit/multi/SYNTHESIS.md`):
+- NOAA posts at D+2, not D+1, so every h = 1 headline is now reported at both weather lags.
+- A post-test ablation shows the selected model's gain is mostly reproduced by a nonlinear regression with error
+  correction.
+- Conformal intervals are calibrated only marginally, not by season.
+- The 2026 refit of the selected model stopped at a local optimum (disclosed, not replaced).
+- The target includes EIA reclassifications.
+- An unsourced claim about analyst-consensus accuracy was removed.
+- Overclaiming words ("novel", "floor", "systematic") were removed.
+- About 19 prose numbers were corrected.
+- The synthesis also corrected the sub-agents. For example, one auditor claimed the selection would change at every
+  horizon; it changes only at h = 1.
+
+**This draft itself** was written by AI from the repository record. STUDENT: verify each item above against the cited
+audit files before submitting.

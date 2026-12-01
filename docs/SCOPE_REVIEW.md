@@ -21,7 +21,7 @@ The project is now at the edge of that guidance. It has nine candidates, three i
 Recommendations:
 - **Drop** the stretch items in PLAN §3: hierarchical regional reconciliation, and the gradient-boosting and GRU comparators. Also drop the unused Henry Hub series from the data table.
 - **Do not add** the refit-cadence or climatology-window robustness checks that the old outline promised. They are not in the contract (§7 lists lag-2, `avg5_52` and the bootstrap), and adding them now would be an unplanned search.
-- **Report** the novel-model result honestly as validation-supported only at h = 1, and not significant against error correction.
+- **Report** the novel-model result honestly. At h = 1, `tvp_nl` was selected on validation but not "supported" there (Holm p = 0.080), then won significantly on the single pre-registered test. The drifting-coefficient explanation is not supported (a nonlinear regression with error correction does as well on validation).
 
 ## Remaining work, in order
 
@@ -32,3 +32,24 @@ Recommendations:
 5. Write the paper's five sections from PLAN §5c, §5d and the test results.
 6. Make the code accessible (push to a repository you choose, or attach a zip without data/raw), and finish the AI disclosure.
 7. Keep issuing the prospective holdout each Thursday. Report however many weeks are scored by the deadline, labelled as a small sample.
+
+## Update after the 2026-12-01 multi-agent audit
+
+The audit is in [docs/audit/multi/SYNTHESIS.md](audit/multi/SYNTHESIS.md) and found 0 critical, 6 high, 12 medium and 10 low
+issues. Status changes:
+
+- **Research question.** The audit found four inconsistent wordings. One wording is now fixed in
+  [docs/CLAIMS.md](CLAIMS.md); use it everywhere.
+- **Advanced model.** Still met. The post-test ablation shows that most of the selected Kalman model's h = 1 gain is
+  reproduced by a nonlinear regression with error correction, so the paper must not credit drifting coefficients.
+- **Quantitative comparison.** Still met. Every h = 1 headline must be reported at weather lag 1 *and* lag 2, because NOAA
+  appears to post at D+2.
+- **Error and uncertainty analysis.** Met, with a correction: conformal intervals are calibrated only *marginally* (on test
+  at h ≥ 2 they cover 0.96–0.99 in injection weeks and 0.44–0.56 in withdrawal weeks; `posthoc/out/coverage_by_season.csv`).
+- **Reproducibility.** Partly met, improved:
+  - every test table regenerates byte-identically from the saved forecasts (`regenerate_test_tables.py`);
+  - the raw-data hashes are in `data/MANIFEST.csv`, the full environment is in `requirements.lock`, and the README is
+    complete;
+  - **still missing: an accessible code link** (no git remote).
+- **Paper deliverables. Not started:** paper, NeurIPS template, page 1 video link, references, AI-use disclosure, and the
+  record of human review feedback. See SYNTHESIS §7.

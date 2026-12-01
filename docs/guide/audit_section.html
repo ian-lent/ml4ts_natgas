@@ -1,0 +1,40 @@
+<p><b>What it found, in one paragraph.</b> The auditor rebuilt every saved forecast from the raw EIA and NOAA files with its own code: its own calendar, climatology, Friday–Thursday sums, regressions, Kalman filter, Diebold–Mariano, Holm, bootstrap and conformal intervals. It reproduced 12,540 validation rows, 9,060 test rows, 4,077 lag-2 rows and all 45 prospective rows, with a largest difference of 2.6 × 10<sup>−13</sup>. It found no look-ahead, no unequal case sets, no metric errors and no contamination of the test. <b>What failed was wording, not numbers.</b> Several written claims said more than the evidence, and one reporting statement was false. Every correction below has been applied to this guide, the plan and the scope review.</p>
+<div class="tcap">Table 27. <span>Final audit, condensed (full report: docs/audit/audit_7.7_final.md).</span></div>
+<table class="small">
+<thead><tr><th style="width:4%">#</th><th style="width:28%">Check</th><th style="width:15%">Result</th><th>Evidence and action</th></tr></thead>
+<tbody>
+<tr><td>1–2</td><td>Data lineage; split counts</td><td><span class="status st-ok">Pass</span></td><td>Actuals match on every row; raw-file hashes equal the prospective manifest; 521/209/151 weeks.</td></tr>
+<tr><td>3</td><td>Commit order</td><td><span class="status st-ok">Pass</span> (local clock)</td><td>Freeze → validation → amendment → intervals → prospective → test script → test results.</td></tr>
+<tr><td>4</td><td>Post-freeze refactor into <code>Forecaster</code></td><td><span class="status st-ok">Pass</span></td><td>Reproduces the committed validation and warm-up tables exactly.</td></tr>
+<tr><td>5</td><td>Release calendar</td><td><span class="status st-ok">Pass</span> / conditional</td><td>Every origin reproduced. EIA's published dates and the pre-2025 rule could not be checked offline.</td></tr>
+<tr><td>6–8</td><td>Weather window; origin safety; equal cases</td><td><span class="status st-ok">Pass</span></td><td>Friday–Thursday sums, cutoffs and case sets reproduce on every row.</td></tr>
+<tr><td>9</td><td>"December refit" detail</td><td><span class="status st-ok">Pass</span>, immaterial</td><td>4 cases per period, none at h = 1; MAE moves ≤ 0.023 Bcf; no selection or test result changes.</td></tr>
+<tr><td>10</td><td>Credible baselines</td><td><span class="status st-part">Partial</span></td><td>There is no nonlinear model with error correction. The auditor's validation-only check of one scores 14.32 against <code>tvp_nl</code> 14.09 (p = 0.67). <b>Action:</b> the drift claim is marked not supported (§13).</td></tr>
+<tr><td>11–16</td><td>Re-derivation; metrics; selection rule and frozen constants; DM and Holm; bootstrap; test intervals</td><td><span class="status st-ok">Pass</span></td><td>All cells reproduce. The h = 2 tie rule was applied correctly (27.07 ≤ 26.77 + 0.5). Validation Holm p for <code>tvp_nl</code> is 0.080, so it is not supported even one-sided (0.060).</td></tr>
+<tr><td>17</td><td>Dry run as a safeguard</td><td><span class="status st-part">Pass / weak</span></td><td>The numbers match, but the script's one assertion is true by construction. <b>Action:</b> stated in §10.</td></tr>
+<tr><td>18</td><td>Interval reporting</td><td><span class="status st-no">Fail</span></td><td>We said the conformal cap never bound; it bound for ACI γ = 0.05 (27 validation, 2 test cells). The contract is silent on intervals for a non-weather selection. <b>Action:</b> corrected in §7.5 and §11.</td></tr>
+<tr><td>19</td><td>Prospective issue</td><td><span class="status st-ok">Pass</span></td><td>All 45 rows reproduce: cutoff Tuesday 24 Nov, 5 observed days at h = 1 (a Wednesday release), refit week 2026-01-02. Issued five days after its origin.</td></tr>
+<tr><td>20</td><td>Contamination and selection history</td><td><span class="status st-ok">Pass</span></td><td>No committed file before the test commit holds a test-period error.</td></tr>
+<tr><td>21</td><td>Accuracy of written claims</td><td><span class="status st-no">Fail</span></td><td>"Untouched test", a route to "established", the drift attribution, "structure is not the missing input", "avg5 does not degrade", "every model 65–93". <b>Action:</b> all reworded here and in the plan.</td></tr>
+<tr><td>22</td><td>Stale documentation</td><td><span class="status st-no">Fail</span></td><td>The <code>avg5</code> docstring and plan §1/§3 described the old method. <b>Action:</b> updated.</td></tr>
+<tr><td>23</td><td>NOAA next-morning assumption</td><td><span class="status st-part">Conditional</span></td><td>One day later costs 2.2–2.9 Bcf at h = 1 on test; <code>tvp_nl</code> stays best.</td></tr>
+<tr><td>24</td><td>Test suite</td><td><span class="status st-ok">Pass</span> (gaps)</td><td>14 pass. There is no perturbation test for <code>tvp_nl</code>, <code>ols_nl</code> or the ARIMA (listed in §14).</td></tr>
+</tbody></table>
+<h3>The preliminary audit's failures, revisited</h3>
+<ul>
+<li><b>Weather window:</b> fixed everywhere, chosen on training data only.</li>
+<li><b>Five-year average:</b> fixed and tested.</li>
+<li><b>Missing error-correction baseline:</b> fixed for the linear model. The same gap reappears one level up, for the nonlinear model (row 10).</li>
+<li><b>Test seal:</b> fixed, with a code guard and disclosure. The live-forecast class bypasses the guard by design.</li>
+<li><b>Rule timing:</b> fixed; provable by local timestamps only.</li>
+<li><b>Release calendar and interval score:</b> fixed.</li>
+<li><b>Coverage by season:</b> still not reported.</li>
+</ul>
+<h3>The auditor's revised conclusion</h3>
+<ul>
+<li><b>h = 1:</b> <code>tvp_nl</code> was selected by the frozen rule and kept its sign on the test: 3.15 Bcf better than <code>ols_ar1</code>, p = 0.0002, present in every year and in 62% of weeks. Under contract §8 that permits deployment at h = 1, conditional on NOAA's timing. It is not a supported, confirmed or established novelty claim, and the frozen contract offers no way to make it one. The "drifting coefficients" explanation is unsupported.</li>
+<li><b>h = 2 and 4:</b> the selected ARIMA fails the deployment condition. The five-year average remains competitive and has the lowest test MAE at h = 4.</li>
+<li><b>Intervals:</b> the selected Gaussian intervals under-cover; conformal intervals hold nominal coverage on the test.</li>
+<li><b>New data:</b> the test is spent. Any novelty claim, mechanism claim or post-test change needs new data, and only the prospective holdout qualifies. At SD ≈ 10 Bcf it needs about 80 scored weeks to confirm the test-sized gain.</li>
+</ul>
+<div class="box teach"><span class="label">Teach · what this audit shows about the process</span>The first audit changed the conclusions. The second changed only the wording. That is what a converging evaluation looks like: the numbers stopped moving, and the remaining work was making the prose say exactly what the numbers support and no more. Notice also which mistakes survived to the second audit. They were statements of the kind "X never happened" and "Y does not change", universal claims written from memory rather than computed. Compute negative statements as carefully as positive ones.</div>

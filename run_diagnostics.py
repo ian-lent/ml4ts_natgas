@@ -129,7 +129,7 @@ def figure5(warm, val, test):
         ax.tick_params(axis="x", labelsize=7, rotation=30)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=5, fontsize=8, frameon=False)
-    fig.suptitle("Figure 5. One-week-ahead forecasts around stress periods (each point is a separate origin)", fontsize=10)
+    fig.suptitle("One-week-ahead forecasts around stress periods (each point is a separate origin)", fontsize=10)
     fig.tight_layout(rect=(0, 0.05, 1, 0.97))
     fig.savefig("figures/fig5_stress_forecasts.png", dpi=150)
 
@@ -152,11 +152,17 @@ def figure6(val, test):
         stats.probplot(e["error"], dist="norm", plot=row[2])
         row[2].get_lines()[0].set_markersize(2.5)
         row[2].set_title("")
+    for row in axes:
+        row[0].set_xlabel("Target week")
+        row[1].set_xlabel("Lag (weeks)")
+        row[1].set_ylabel("Autocorrelation")
+        row[2].set_xlabel("Normal quantile")
+        row[2].set_ylabel("Error quantile (Bcf)")
     axes[0, 0].set_title("h = 1 errors over time", fontsize=9)
     axes[0, 1].set_title("ACF of h = 1 errors (lags 1-26 weeks; dashed = ±1.96/√n)", fontsize=9)
     axes[0, 2].set_title("Normal Q-Q of h = 1 errors", fontsize=9)
     axes[0, 0].legend(fontsize=7, frameon=False)
-    fig.suptitle("Figure 6. Out-of-sample error diagnostics, validation + test (360 one-week-ahead cases per model)", fontsize=10)
+    fig.suptitle("Out-of-sample error diagnostics, validation + test (360 one-week-ahead cases per model)", fontsize=10)
     fig.tight_layout()
     fig.savefig("figures/fig6_error_diagnostics.png", dpi=150)
 

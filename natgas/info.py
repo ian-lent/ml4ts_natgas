@@ -1,15 +1,16 @@
 """What is known at a forecast origin, and the weather each information set supplies for a target week.
 
 Origin: the release day R of the latest report (week ending F; R from natgas.data.release_date). At R the storage record
-runs through F and the daily weather record runs through R - WEATHER_LAG_DAYS (CPC posts a day's degree days the next
-morning; an assumption, with a two-day sensitivity run).
+runs through F and the daily weather record runs through R - WEATHER_LAG_DAYS. The frozen primary assumes CPC posts a
+day's degree days by the next morning (lag 1). Local evidence (three file snapshots, docs/audit/multi/) shows posting at D+2,
+so the pre-registered lag-2 sensitivity is the realistic deployable case (contract Amendment 2).
 
-Target-week weather is the WINDOW of gas days whose flows a report covers. Working gas is measured at 9:00 a.m. Friday, so
+Target-week weather is the WINDOW of gas days whose flows a report covers. Working gas is measured at 9:00 a.m. Central time on Friday, so
 the week ending F covers Friday F-7 through Thursday F-1 (WINDOW_END_OFFSET = 1). This was fixed from EIA's methodology
 and checked on training data only (choose_window.py, results/window_choice.csv).
 
 Weather for a target week under three information sets:
-  observed_plus_normal  observed days up to R - 1, origin-safe climatology for the rest  (the deployable forecast)
+  observed_plus_normal  observed days up to R - lag, origin-safe climatology for the rest  (deployable at the realistic lag)
   normal                climatology for every day                                       (no weather skill at all)
   oracle                every day as observed                                           (a scenario, NOT deployable:
                                                                                          the value of a perfect forecast)

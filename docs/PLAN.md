@@ -1,4 +1,10 @@
-# Forecasting the weekly U.S. natural gas storage report: a weather-input state-space approach
+# Forecasting the weekly U.S. natural gas storage report: working plan and history
+
+> **HISTORY DOCUMENT (banner added 2026-12-01).** This file records the plan and results as they evolved, including
+> preliminary numbers and wording that later audits corrected. **Draft the paper from [docs/CLAIMS.md](CLAIMS.md)**,
+> which holds the corrected, audited claim set. Labels such as PRELIMINARY and PLANNED below are historical; §5c–§5f
+> and docs/audit/multi/SYNTHESIS.md give the current status. Corrections from the 2026-12-01 multi-agent audit are
+> marked **[Corrected 2026-12-01]**.
 
 Progress against the course requirements: [docs/SCOPE_REVIEW.md](SCOPE_REVIEW.md).
 
@@ -16,13 +22,13 @@ balance drift over time beat (a) the industry's five-year-average benchmark and 
 **Target.** The weekly net change in Lower-48 working gas in underground storage, Δ_t = S_t − S_{t−1}, in Bcf, for the
 EIA report week ending Friday t. Positive = net injection, negative = net withdrawal.
 
-**Forecast origin.** The release of the Weekly Natural Gas Storage Report (WNGSR) for week t, taken as Thursday t+6 days.
+**Forecast origin.** The release of the Weekly Natural Gas Storage Report (WNGSR) for week t, normally Thursday t + 6 days, moved for holidays (natgas.data.release_date; see §2).
 At that origin the forecaster knows:
 - storage through week t (all earlier weeks, as currently published; see revisions under limitations);
 - daily gas-weighted HDD and population-weighted CDD through Wednesday (origin − 1 day).
 
 **Horizons.** h = 1, 2, 4 weeks (targets t+1, t+2, t+4).
-- h = 1 is the "storage estimate" the market trades on: five of the target week's seven days of weather are already observed.
+- **[Corrected 2026-12-01]** h = 1 is issued at the previous report's release, a week before the market forms its storage estimate for that target. Six of the target week's seven gas days are observed on a regular Thursday release under the assumed next-morning NOAA posting (five under the realistic two-day posting, docs/CLAIMS.md) (five on a Wednesday release).
 - At h ≥ 2 no target-week weather is observed, so the forecast relies on climatology unless a weather forecast is supplied.
 
 **Weather information sets.** Every model–horizon pair is scored under three information sets on identical cases:
@@ -46,7 +52,7 @@ error lives: supply, LNG exports, power burn, or reporting noise.
 | Series | Source (public domain, key-free) | Frequency | Coverage | Units |
 |---|---|---|---|---|
 | Working gas in storage: L48 + East, Midwest, South Central, Mountain, Pacific | EIA dnav `NW2_EPG0_SWO_{R48,R31..R35}_BCF` (`.xls`) | Weekly, week ending Friday | 2010-01-01 → 2026-11-20 (882 weeks) | Bcf |
-| Heating degree days, weighted by homes heated with utility gas, CONUS + 9 census divisions | NOAA CPC `degree_days/weighted/daily_data/{yr}/UtilityGas.Heating.txt` | Daily | 2009-01-01 → 2026-11-28 | °F·day, base 65 °F |
+| Heating degree days, weighted by homes heated with utility gas, CONUS + 9 census divisions | NOAA CPC `degree_days/weighted/daily_data/{yr}/UtilityGas.Heating.txt` | Daily | 2007-01-01 → 2026-11-28 (2007–08 added for the warm-up climatology) | °F·day, base 65 °F |
 | Cooling degree days, population-weighted | NOAA CPC `Population.Cooling.txt` | Daily | same | °F·day |
 | Henry Hub spot price (downloaded, not yet used) | EIA dnav `RNGWHHD` | Weekly | 1997 → | $/MMBtu |
 
@@ -61,8 +67,8 @@ Facts established while loading the data (all **DONE**):
 
 **Baselines (DONE).**
 - `persistence`: Δ_t.
-- `snaive`: the change 52 weeks earlier.
-- `avg5`: the mean of the same week over the previous five years, stepping back 52 weeks at a time. This approximates EIA's five-year average, which also aligns by week; the 52-week step drifts about 6 days over five years.
+- `snaive`: **[Corrected 2026-12-01]** the change in the reported week ending nearest the same calendar date one year earlier.
+- `avg5`: the mean of the reported weeks ending nearest the same calendar date in each of the previous five years. (The preliminary version stepped back 52 weeks at a time and drifted about 6 days over five years; it is kept as `avg5_52` for disclosure only.)
 
 **Static weather regression `ols` (DONE).** Δ_t = β′x_t + ε_t, with x_t = [1, HDD_t/100, CDD_t/100, sin/cos(2πk·doy/365.25), k = 1, 2]. It is fit on realized weekly weather and refit annually.
 
@@ -79,7 +85,7 @@ Facts established while loading the data (all **DONE**):
 - **Evaluation.** Coverage, width and interval (Winkler) score per horizon (Card 7.4), against the state-space Gaussian intervals.
 
 **Novel candidate 4: nonlinear or seasonal weather response (PLANNED; motivated by Figure 3).** The filtered HDD coefficient oscillates every winter-to-summer cycle rather than trending, which suggests the TVP is absorbing a misspecified weather response. Two candidates follow:
-- **`ols_nl`:** HDD × winter indicator, HDD², and a CDD × summer indicator. This tests whether a static nonlinear response explains the oscillation.
+- **`ols_nl`:** HDD × winter indicator, HDD², and **[Corrected 2026-12-01]** CDD² (the code and contract; an earlier draft said CDD × summer). This tests whether a static nonlinear response explains the oscillation.
 - **`tvp_nl`:** the same design with random-walk coefficients, so that any remaining drift is structural (production, LNG exports, power burn) rather than misspecification.
 
 **Stretch work (PLANNED, run only if time allows).**
@@ -147,7 +153,7 @@ With oracle weather, coverage is 0.74–0.78 / 0.92–0.93 at every horizon. The
 **What the preliminary evidence supports.**
 1. **h = 1.** Five observed days of gas-weighted weather cut the error of the five-year-average benchmark by about 40 % (ols) to about 50 % (tvp). The DM evidence is strong. The TVP's advantage over the static regression at h = 1 is significant (p = 0.01).
 2. **The TVP's gain does not extend to longer horizons.** At h = 4 it is significantly worse than the static regression. This is consistent with its random-walk intercept tracking recent residuals, which helps one week ahead and hurts four weeks ahead. Its benefit is therefore short-memory error correction, not a better weather model.
-3. **Weather is the dominant source of skill at h ≥ 2.** A perfect weather forecast would lower MAE from about 27 to about 19 Bcf. Even the oracle leaves about 16–19 Bcf of error, which is the floor for any weather-only model. Published analyst consensus misses are reported to be roughly single-digit Bcf (citation needed before the paper), because those analysts use daily pipeline flow data. A public-data model should not be expected to match them; that gap is a result, not a failure.
+3. **Weather is the dominant source of skill at h ≥ 2.** A perfect weather forecast would lower MAE from about 27 to about 19 Bcf. Even the oracle leaves about 16–19 Bcf of error in this preliminary run. **[Corrected 2026-12-01]** That is not a floor: it is model-specific (the final `tvp_nl` oracle is 11.64 on test). The earlier sentence about analyst-consensus accuracy had no source and is withdrawn. A public-data model should not be expected to match them; that gap is a result, not a failure.
 4. **Figure 3: the HDD coefficient's "drift" is mostly a seasonal oscillation.** It sits around −1.5 to −1.8 Bcf/HDD in winter and around −1.0 to −1.3 in shoulder and summer weeks, where HDD is near zero and the coefficient is weakly identified. There is no clear multi-year trend. **The structural-drift interpretation is therefore not supported yet.** Candidate 4 tests whether a nonlinear static response removes the oscillation.
 
 Figures on disk (validation evidence only):
@@ -203,8 +209,8 @@ seasonal-naive MAE) is 40.58 Bcf.
 **Drift claim (contract §5.5).** As written, the criterion is met: `tvp_nl` beats `ols_nl` at h = 1 (14.09 vs 17.69, DM p = 0.0009). But this comparison does not isolate drift. `ols_nl` has no error-correction term, and `tvp_nl` is not significantly better than `ols_ar1` after Holm. **The criterion was badly specified.** An amendment adding `ols_nl_ar1` as the comparator would be post-validation, so it would have to be labelled and confirmed only on the prospective holdout. Until then, report: "the nonlinear TVP is the best validation model at h = 1, but its advantage over error correction alone is not significant."
 
 **Other findings.**
-- **Figure 3.** With the nonlinear design, the seasonal swing in the HDD state largely disappears, and the estimated drift variance q_HDD falls from 75 to 34. What remains is a slow move from about −0.3 to −0.6 Bcf/HDD over 2011–2020. This is suggestive of real drift, as validation evidence only.
-- **Weather beyond one week.** At h ≥ 2 no model beats a no-weather ARIMA, because climatology carries no information about next week's weather. The perfect-weather scenario still shows about 17 Bcf is reachable (`ols_nl` oracle), so a weather forecast is the missing input, not a better model.
+- **Figure 3.** With the nonlinear design, the seasonal swing in the HDD state largely disappears, and the estimated drift variance q_HDD falls from 75 to 34. What remains is a slow move from about −0.3 to −0.6 Bcf/HDD over 2011–2020. **[Corrected 2026-12-01]** Post-test ablation (posthoc/out/ablation.csv) finds no forecast value from weather-coefficient drift: intercept-only drift and a nonlinear regression with error correction match `tvp_nl`. Do not describe this as evidence of drift.
+- **Weather beyond one week.** **[Corrected 2026-12-01]** At h ≥ 2 the weather models gain little over the no-weather ARIMA without a weather forecast (`ols_ar1` was in fact lowest at h = 2 on validation, 26.77 vs 27.07; the ARIMA was selected through the tie rule). The perfect-weather scenario (about 17 Bcf for `ols_nl`) is model-specific and shows that a weather forecast could help; it does not show that model structure is irrelevant.
 - **Intervals (Gaussian, 80 %).** Coverage is 0.71–0.81 at h = 1 but only 0.52–0.65 at h ≥ 2. This is the case for the conformal methods specified in contract §4, which are not yet implemented.
 - **Lag-2 sensitivity.** If weather arrives one day later, h = 1 MAE rises by 1.1–1.7 Bcf for every weather model, and the ranking is unchanged.
 - **Release-calendar subgroup.** Holiday-rule weeks are harder for most models (for example `tvp_nl` 22.1 against 13.8 on regular weeks). The rule-dated sample is small, so this is not a conclusion.
@@ -219,7 +225,7 @@ seasonal-naive MAE) is 40.58 Bcf.
 
 `natgas/intervals.py` (5 tests), `run_intervals.py`, `results/validation_interval*.csv`, `results/validation_aci_gamma.csv`, Figure 4.
 - **Calibration pool.** Up to the 104 most recent reported cases of the same model and horizon, seeded by a warm-up rolling backtest on targets in 2018–2019 (`results/warmup_forecasts.csv`). The warm-up needed CPC weather from 2007, which was fetched; it changes no validation input.
-- **Data quality.** No validation case lacked an interval, and the cap never bound.
+- **Data quality.** No validation case lacked an interval. **Correction (final audit):** the earlier statement that the cap never bound was wrong. The cap bound only for ACI with γ = 0.05, in 27 validation cells (600 cases in total; at most 69 of 209 in one cell), including two selected-γ cells (`ols_ar1` h = 2 at 95 %: 15 cases; `tvp` h = 2 at 95 %: 19), and in 2 test cells (41 cases). It never bound for split conformal. The contract is silent on intervals for a non-weather selection (`arima_fourier` at h = 2, 4); using its Gaussian interval is our reading, not the contract's text.
 
 **Table 3. 80 % interval coverage on validation (209 cases per cell), weather models under `observed_plus_normal`.**
 
@@ -259,18 +265,18 @@ The test was opened with `run_test.py --open`, whose statistics were committed b
 1. **h = 1: the validation-selected `tvp_nl` beats every other model out of sample.**
    - Against the best non-novel model (`ols_ar1`) it is 3.15 Bcf lower, a 19 % reduction. DM p = 0.0002 (Holm 0.0007); the block-bootstrap 95 % interval of the difference is [−4.88, −1.30].
    - Against the five-year average it is 18.1 Bcf lower, about 58 % (bootstrap [−26.3, −10.8]).
-   - **How to phrase it under the contract.** §5.3 required significance on validation first, and validation gave Holm p = 0.080. So the contract's "supported" label is **not** met, and these test results do not change that. The defensible statement is: "selected on validation, then evaluated once on an untouched test, where it beats the strongest baseline significantly". It is "established" only if the prospective holdout agrees (§5.4).
-2. **Drift versus error correction (§5.5).** `tvp_nl` beats `ols_nl` (p = 0.0015). Neither half does it alone: `ols_nl` and `tvp` on their own are no better than `ols_ar1` (16.8 against 16.4). Only the combination of a nonlinear weather response with drifting coefficients is better. The §5.5 flaw (no `ols_nl` + AR(1) comparator) still stands, so the gain cannot be attributed to drift alone.
+   - **How to phrase it under the contract.** §5.3 required significance on validation first, and validation gave Holm p = 0.080. So the contract's "supported" label is **not** met, and these test results do not change that. The defensible statement is: "selected on validation by the frozen rule, then evaluated once on the pre-registered test, where it beats the strongest baseline significantly". **Correction (final audit):** the test is not "untouched" (contract §8 discloses its exposure; that word is reserved for the prospective holdout). Under §5.4 a claim that was never "supported" has no route to "established". The holdout can add independent evidence, but at the observed spread of loss differences (SD ≈ 10 Bcf) confirming a 3.1 Bcf gain needs about 80 scored weeks. Contract §8 does permit deploying `tvp_nl` at h = 1.
+2. **Drift versus error correction (§5.5).** `tvp_nl` beats `ols_nl` (p = 0.0015). Neither half does it alone: `ols_nl` and `tvp` on their own are no better than `ols_ar1` (16.8 against 16.4). **Correction (final audit):** the combination cannot be attributed to drifting coefficients. On validation the auditor fitted a nonlinear regression with a one-week error correction (`ols_nl` + AR(1), not a contract candidate) and it scores 14.32 against `tvp_nl` 14.09 (p = 0.67). A nonlinear response plus error correction explains the gain as well as drift does. The §5.5 flaw stands.
 3. **h ≥ 2: no model reliably beats the five-year average without a weather forecast.**
    - The selected `arima_fourier` is 1.25 Bcf (h = 2) and 1.46 Bcf (h = 4) *worse* than `avg5`. Both bootstrap intervals include 0.
    - `tvp_nl` is significantly better than `ols_ar1` at h = 2 on test (Holm p = 0.019). It was worse on validation, so the sign does not replicate, and per §5.4 this is **not** a finding.
-   - The perfect-weather scenario puts MAE at about 13–14 Bcf. Weather forecasts are the missing input; model structure is not.
-4. **The test period is harder at h ≥ 2.** Every model's h ≥ 2 MAE rises from about 27 to about 32 Bcf. The five-year average does not degrade (31.4 on test against 29.5 on validation). The no-weather models lose their small validation edge.
+   - The perfect-weather scenario puts MAE at about 13–14 Bcf. A weather forecast is the largest missing input. **Correction (final audit):** model structure also matters. In the same perfect-weather scenario, the h = 4 MAE is 13.9 for `tvp_nl` but 23.1 for `tvp`.
+4. **The test period is harder at h ≥ 2.** Every model's h ≥ 2 MAE rises from about 27 to about 32 Bcf. The five-year average degrades less (+1.9 Bcf: 29.5 on validation, 31.4 on test). The no-weather models lose their small validation edge.
 5. **Intervals.**
    - Conformal coverage holds out of sample: 0.76–0.84 at 80 % and 0.94–0.97 at 95 %, for every weather model and horizon.
    - Gaussian intervals under-cover again at h ≥ 2 (0.52–0.61 at 80 %).
    - The selected intervals: `tvp_nl` Gaussian at h = 1 covers 0.77 / 0.94. `arima_fourier` Gaussian covers 0.85 / 0.89 at h = 2 and 0.81 / 0.89 at h = 4, so under-covers at 95 %.
-6. **Stress weeks (January 2024 and January 2025 cold).** At h = 1, `tvp_nl` misses by 26.9 and 37.8 Bcf, against 69.8 and 78.9 for the five-year average. At h ≥ 2 every model misses by 65–93 Bcf in those weeks.
+6. **Stress weeks (January 2024 and January 2025 cold).** At h = 1, `tvp_nl` misses by 26.9 and 37.8 Bcf, against 69.8 and 78.9 for the five-year average. At h ≥ 2 the four tabulated models (`avg5`, `arima_fourier`, `ols_ar1`, `tvp_nl`) miss by 65–93 Bcf in those weeks; others do worse (`tvp` at h = 4: 99.5; persistence and seasonal naive above 100).
 7. **Lag-2 sensitivity.** If weather arrives a day later, `tvp_nl` at h = 1 goes from 13.26 to 16.02 Bcf (+2.8, against +1.6 on validation). It stays the best h = 1 model.
 
 **Protocol detail (applies equally to validation and test).** For the first h − 1 targets of each period, `run` refits at its first processed origin, in the preceding December, rather than at the first origin of the calendar year. This affects at most 3 targets per horizon. It is disclosed, not changed.
@@ -300,7 +306,7 @@ The test was opened with `run_test.py --open`, whose statistics were committed b
 - The largest error overall is the week ending 2025-01-10 (−78 Bcf), a cold blast whose origin (the 2025-01-08 holiday-shifted release) had only 5 observed days.
 - **Limitation.** There is no holiday-demand term. Adding one now would be a post-test change, so it can be judged only on the prospective holdout.
 
-**Figure 5.** One-week-ahead forecasts against EIA's reported change through four stress windows (Winter Storm Uri and summer 2022 in validation; January 2024 and January 2025 in test), each point from a separate origin. `tvp_nl` follows the cold-snap swings that the five-year average misses entirely. The conformal band is wider than the Gaussian band in summer, which is where the Gaussian band under-covers.
+**Figure 5.** One-week-ahead forecasts against EIA's reported change through four stress windows (Winter Storm Uri and summer 2022 in validation; January 2024 and January 2025 in test), each point from a separate origin. `tvp_nl` follows the cold-snap swings that the five-year average misses entirely. **[Corrected 2026-12-01]** The Gaussian band under-covers mainly in *withdrawal* (winter) weeks, not summer; split conformal over-covers summer and still under-covers winter (posthoc/out/coverage_by_season.csv).
 
 ## 6. Outline of the remaining paper sections
 
@@ -312,7 +318,7 @@ The paper follows the course's five required parts.
    - Seasonal and extreme-week breakdowns.
    - DM tests.
    - Validation results and the single final-test run kept in separate tables.
-   - The contract §7 sensitivity checks only: the lag-2 run (done), `avg5_52` disclosure (done), and a block bootstrap on MAE differences (not yet run). The refit-cadence and climatology-window checks in an earlier draft are dropped: they are not in the contract (see docs/SCOPE_REVIEW.md).
+   - The contract §7 sensitivity checks only: the lag-2 run (done), `avg5_52` disclosure (done), and a block bootstrap on MAE differences (**[Corrected 2026-12-01]** done: results/test_bootstrap.csv). The refit-cadence and climatology-window checks in an earlier draft are dropped: they are not in the contract (see docs/SCOPE_REVIEW.md).
 3. **Principal figures and tables.**
    - Figure 1, the data.
    - Figure 2, MAE by horizon and information set.
@@ -331,6 +337,8 @@ The paper follows the course's five required parts.
    - A statement of AI use (below) and what was personally checked.
 
 ## 7. Sub-agent orchestration with the ML4TS prompt cards
+
+> **[Corrected 2026-12-01]** This stage table was a plan. What actually ran: the Card 7.7 audit twice (docs/audit/), Card 7.1 (the contract), and the 8-agent audit with a synthesis (docs/audit/multi/). Stages 0–5 and 7–10 were not run as separate card-driven agents; their content was done directly in code (choose_window.py, choose_arima.py, run_validation.py, run_intervals.py, run_diagnostics.py).
 
 Each stage runs as a sub-agent given one card, filled with this project's placeholders. Its output must be a file in `results/` or `docs/audit/` that the next stage can check. Auditors are independent: they get the artifacts and the card, not the author's reasoning.
 

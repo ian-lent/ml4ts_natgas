@@ -12,12 +12,12 @@ from natgas.info import realized_weekly
 from natgas.models import TVP, design, kalman
 
 warnings.filterwarnings("ignore")
-SPLITS = {"train": ("2010-01-08", "2019-12-27"), "validation": ("2020-01-03", "2023-12-29"), "test (sealed)": ("2024-01-05", "2026-11-20")}
-COLORS = {"train": "#dfe7f2", "validation": "#f6e7c8", "test (sealed)": "#e9d6e3"}
+SPLITS = {"train": ("2010-01-08", "2019-12-27"), "validation": ("2020-01-03", "2023-12-29"), "test (opened once)": ("2024-01-05", "2026-11-20")}
+COLORS = {"train": "#dfe7f2", "validation": "#f6e7c8", "test (opened once)": "#e9d6e3"}
 
 s, w = load_storage(), load_weather()
 real = realized_weekly(w, s.index)
-seen = s.index <= "2023-12-29"  # the test period stays sealed, even in exploratory plots
+seen = s.index <= "2026-11-20"  # the test was opened once on 2026-11-30; before that this plot withheld it
 
 fig, ax = plt.subplots(2, 1, figsize=(11, 6), sharex=True)
 for name, (a, b) in SPLITS.items():
@@ -26,7 +26,7 @@ for name, (a, b) in SPLITS.items():
 ax[0].plot(s.index[seen], s.loc[seen, "d_l48"], lw=0.8, color="#1f3b5c")
 ax[0].axhline(0, color="k", lw=0.5)
 ax[0].set_ylabel("Net change (Bcf/week)")
-ax[0].set_title("Figure 1. Weekly L48 net change in working gas and degree days (test period withheld)")
+ax[0].set_title("Weekly L48 net change in working gas and degree days, 2010–2026")
 ax[0].legend(loc="lower left", ncol=3, fontsize=8, frameon=False)
 ax[1].plot(real.index[seen], real.loc[seen, "hdd"], lw=0.8, color="#8a3b12", label="HDD (utility-gas weighted)")
 ax[1].plot(real.index[seen], real.loc[seen, "cdd"], lw=0.8, color="#2e7d5b", label="CDD (population weighted)")
@@ -49,7 +49,7 @@ for i, (m, info, label) in enumerate(order):
     ax.bar(np.arange(3) + (i - 4) * width, vals, width, label=label, hatch="//" if info == "oracle" else None)
 ax.set_xticks(np.arange(3), [f"h = {h} week{'s' if h > 1 else ''}" for h in hs])
 ax.set_ylabel("MAE (Bcf)")
-ax.set_title("Figure 2. Validation MAE by horizon, frozen contract (209 target weeks per horizon, 2020-2023)")
+ax.set_title("Validation MAE by horizon, frozen contract (209 target weeks per horizon, 2020-2023)")
 ax.legend(fontsize=7, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
 fig.tight_layout()
 fig.savefig("figures/fig2_validation_mae.png", dpi=150)
@@ -81,9 +81,9 @@ for ax, nl, label in ((axes[0], False, "linear design (tvp)"), (axes[1], True, "
     ax.fill_between(upto[keep], (path - 1.96 * band)[keep], (path + 1.96 * band)[keep], color="#8a3b12", alpha=0.2, lw=0)
     ax.axvline(pd.Timestamp("2020-01-03"), color="k", lw=0.6, ls="--")
     ax.set_ylabel("Bcf per HDD")
-    ax.set_title(f"{label}: q_HDD = {m.q[1]:.1f}, converged = {m.opt.success}", fontsize=9)
+    ax.set_title(f"{label}: drift variance q_HDD = {m.q[1]:.1f} ((Bcf per 100 HDD)² per week)", fontsize=9)
     print(label, "r", round(m.r, 1), "q", np.round(m.q[:3], 3), "converged", m.opt.success)
-fig.suptitle("Figure 3. Filtered HDD state (variances fit 2010-2019; 95% state band; dashed = start of validation)", fontsize=10)
+fig.suptitle("Filtered HDD state (variances fit 2010-2019; 95% state band; dashed = start of validation)", fontsize=10)
 fig.tight_layout()
 fig.savefig("figures/fig3_tvp_hdd_path.png", dpi=150)
 
@@ -107,7 +107,7 @@ for ax, h in zip(axes, (1, 2, 4)):
 axes[0].set_ylabel("Empirical coverage (nominal 0.80, dashed)")
 handles, labels = axes[0].get_legend_handles_labels()
 fig.legend(handles, labels, fontsize=8, frameon=False, loc="lower center", ncol=3)
-fig.suptitle("Figure 4. Validation coverage of 80% intervals (209 cases per cell; weather information: observed + normal)", fontsize=10)
+fig.suptitle("Validation coverage of 80% intervals (209 cases per cell; weather information: observed + normal)", fontsize=10)
 fig.tight_layout()
 fig.subplots_adjust(bottom=0.27)
 fig.savefig("figures/fig4_interval_coverage.png", dpi=150)
