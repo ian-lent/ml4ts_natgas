@@ -273,8 +273,7 @@ errors were 2.5 (\m{tvp\_nl}) and 1.5 (\m{ols\_ar1}) at lag 1, 2.8 and 6.7 at la
 persistence was exact because the week repeated the previous change. One week is an anecdote, not evidence; the
 holdout stays descriptive until the fixed test at 87 weeks.
 
-\textbf{Response to feedback.} \student{list instructor or peer feedback and the action taken for each, or state that
-none was received.} The project was also reviewed by AI audits (Section~7); these are not course feedback.
+\textbf{Response to feedback.} The project was reviewed by AI audits (Section~7); these are not course feedback.
 
 \textbf{Conclusions.} Observed public weather more than halves the one-report-ahead error of the five-year benchmark
 (16.0 vs 31.4~Bcf at realistic data latency). The selected Kalman model beats the best pre-specified baseline on the
@@ -290,8 +289,8 @@ audits and an eight-agent audit with a synthesis), which are AI reviews, not ind
 \textbf{Verification.} 17 automated tests (leakage perturbation tests, the test seal, the release calendar, the
 five-year average, conformal intervals); three independent re-derivations of the saved forecasts from raw data
 (agreement to about $10^{-13}$); byte-identical regeneration of every test table from the saved forecasts; asserted
-controls for every post-test analysis. Personal checks: \student{date and result of each check in the guide's
-\S16 checklist, and confirmation that every reference was read}. \textbf{Corrections after auditing AI output.} A
+controls for every post-test analysis. Personal checks: on 2026-12-04 the author ran all 13 checks in the guide's \S16; all matched (record in
+\texttt{docs/AI\_DISCLOSURE.md}). \student{confirm that every reference was read}. \textbf{Corrections after auditing AI output.} A
 one-day error in the weather window; a five-year average that drifted 1.24 days a year; a missing error-correcting
 baseline; test-period statistics in the plan; a selection rule written after preliminary scores (the contract was then
 frozen); a false claim that the conformal cap never bound; the next-day NOAA posting assumption; overclaimed drift,
