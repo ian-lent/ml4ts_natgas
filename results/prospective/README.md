@@ -8,6 +8,7 @@ committed before its first target's release and is never edited afterwards; `sco
 | Origin (release used) | Issued | Committed before | Note |
 |---|---|---|---|
 | 2026-11-25 (Wed, Thanksgiving shift) | 2026-11-30 | 2026-12-03 10:30 ET (h = 1 target) | Issued 5 days after its origin. The code limits weather to the protocol's cutoff (2026-11-24) although CPC data through 2026-11-28 were on file. |
+| 2026-12-03 (Thu) | not issued | — | **Missed origin.** Nothing was issued on release day; recorded 2026-12-04 as missed rather than issued late. No forecasts exist for this origin and it is not scored. The next origin is 2026-12-10. |
 
 Git commit times are recorded by this machine's clock, so they show the order of events but do not prove the timing to an
 outside reader. Pushing each commit to a public remote before the release would add an outside timestamp.
