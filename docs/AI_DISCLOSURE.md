@@ -49,6 +49,26 @@ the date and result of each step here. At minimum:
 - open the EIA and NOAA source pages and confirm the definitions used;
 - read every cited reference before citing it.
 
+Record (fill the last two columns yourself; commands are in guide §16):
+
+| # | Check | Expected | Date | Result |
+|---|---|---|---|---|
+| 1 | Tests pass | 17 passed | | |
+| 2 | Commit order | freeze `90531dd` → validation `d5aae7f` → Amendment 1 `f666dba` → intervals `39c391a` → test script `68a8bf8` → test results `a111847` (local clock) | | |
+| 3 | Test script unchanged since its run | `git diff 68a8bf8 HEAD -- run_test.py` prints nothing | | |
+| 4 | Headline MAE from saved forecasts | 151 rows, 13.26 | | |
+| 5 | Equal cases | 209 (validation), 151 (test) for every (model, info, h) | | |
+| 6 | One forecast by hand (guide §6) | 6 days observed, HDD 262.1, −241.687 | | |
+| 7 | Weather cutoff | origin − 1 day; h = 1 days observed: 6 Thursday, 5 Wednesday, 7 on holiday-delayed Friday/Monday releases | | |
+| 8 | Five-year average by hand | target 2023-01-13: −153.2 | | |
+| 9 | Window chosen on training only | Fri..Thu best (RMSE 20.165); `git status` clean after rerun | | |
+| 10 | DM test, h = 1, `ols_ar1` vs `tvp_nl` | statistic 3.79, p = 0.00022 | | |
+| 11 | Split-conformal 80% coverage (test) | 0.76–0.83 | | |
+| 12 | Prospective issue untouched | `02e382e` before 2026-12-03 10:30 ET; `tests/test_prospective.py` 3 passed | | |
+| 13 | Rebuild the guide | same numbers as checks 4, 10, 11 | | |
+| 14 | EIA and NOAA source definitions | Friday 9:00 a.m. Central stocks; gas-home-weighted HDD | | |
+| 15 | Read every cited reference (30 in `paper/refs.bib`) | each read | | |
+
 ## 4. Important corrections made after auditing AI output
 
 Each of these was an error or overclaim in AI-generated work, found by review and then fixed:
