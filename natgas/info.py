@@ -81,6 +81,12 @@ def target_weather(weather: pd.DataFrame, clim: Climatology, origin: pd.Timestam
 
 
 def realized_weekly(weather: pd.DataFrame, week_ends: pd.DatetimeIndex, offset: int = WINDOW_END_OFFSET) -> pd.DataFrame:
-    """Observed weekly sums, used only for training rows (weeks that ended before the origin)."""
-    out = {we: weather.reindex(week_days(we, offset))[list(WEATHER_COLS)].sum() for we in week_ends}
+    """Observed weekly sums, used only for training rows (weeks that ended before the origin). A week with any day missing
+    raises rather than summing to a silently low value."""
+    out = {}
+    for we in week_ends:
+        obs = weather.reindex(week_days(we, offset))[list(WEATHER_COLS)]
+        if obs.isna().any().any():
+            raise ValueError(f"weather missing for days of week ending {we.date()}")
+        out[we] = obs.sum()
     return pd.DataFrame(out).T

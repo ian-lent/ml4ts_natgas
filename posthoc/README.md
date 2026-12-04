@@ -25,6 +25,7 @@ anything new. Every output row carries `status = POST-TEST exploratory, not a co
 | `out/skill_vs_climreg.csv` | Skill vs `ols` fed climatology, the contract metric that was never computed. |
 | `out/dm_bandwidth.csv` | DM p for Newey–West lags 0–13: `tvp_nl` vs `ols_ar1` and vs `ols_nl`. |
 | `out/drop_2021_06_11.csv` | Validation h = 1 with the 51 Bcf Pacific reclassification week removed: p 0.040 → 0.044. |
+| `out/mondrian_by_season.csv` | **Added 2026-12-01, after the final audit report** (its optional remedy for S-03; not part of the original fixed list). Split conformal calibrated within season (52 most recent same-season scores, at least 26). 80 % coverage in each season: test 0.75–0.85, validation 0.78–0.84 (split conformal: test withdrawal 0.44–0.73). Test withdrawal width at h ≥ 2 rises from 85–113 to 165–209 Bcf; injection falls from 94–126 to 45–64. |
 
 **Not done (needs network or new data):** a first-print or implied-flow target, and EIA's exact interpolated five-year
 average. Both are listed as limitations.

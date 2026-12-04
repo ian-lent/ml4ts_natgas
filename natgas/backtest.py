@@ -114,6 +114,8 @@ def training_mase_scale(storage: pd.DataFrame, train_end: str = "2019-12-27") ->
 
 def scores(fc: pd.DataFrame, mase_scale: float, reference: str = "avg5") -> pd.DataFrame:
     """MAE, RMSE (Bcf) and MASE per model, information set and horizon, with MAE skill against `reference` on the same cases."""
+    if fc["error"].isna().any():
+        raise ValueError(f"{int(fc['error'].isna().sum())} forecast rows have no error (missing actual or forecast)")
     g = fc.groupby(["h", "model", "info"])["error"]
     s = pd.DataFrame({"n": g.size(), "mae": g.apply(lambda e: e.abs().mean()), "rmse": g.apply(lambda e: np.sqrt((e ** 2).mean()))})
     s["mase"] = s["mae"] / mase_scale

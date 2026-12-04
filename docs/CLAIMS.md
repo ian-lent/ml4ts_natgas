@@ -106,6 +106,27 @@ Status labels:
 - **Selected h = 1 interval.** `tvp_nl` Gaussian covers 0.742 on validation (155 of 209; exact binomial p = 0.038 against 0.80), 0.77 on test,
   and 0.68 on test at lag 2.
 - **ACI.** On the γ grid used it was no better than split conformal, and usually slightly worse.
+- **Season-conditional (Mondrian) conformal, Post-test.** Calibrating within season (the 52 most recent same-season
+  scores) restores 80 % coverage *in each season*: test 0.75–0.85 in both injection and withdrawal weeks at every horizon
+  and weather model (validation 0.78–0.84). The price is honest width: test withdrawal intervals widen from 85–113 to
+  165–209 Bcf at h ≥ 2, and injection intervals narrow from 94–126 to 45–64 (`posthoc/out/mondrian_by_season.csv`).
+  It was added after the final audit and is not a contract result; present it as the remedy, not as a finding.
+
+## Methods wording for the paper (exact)
+
+- **Diebold–Mariano.** Loss = absolute error. Variance: Newey–West with Bartlett weights at lag max(h − 1, 1), then the
+  Harvey–Leybourne–Newbold small-sample factor, referred to Student t(n − 1), two-sided. This is a hybrid (HLN's factor
+  assumes a rectangular kernel at lag h − 1); say so. The Holm family is the three pre-specified candidates (`ols_nl`,
+  `tvp`, `tvp_nl`) against the best pre-specified baseline, separately at each horizon. For the headline (`tvp_nl` vs
+  `ols_ar1`, test h = 1) p ≤ 0.0004 at every Newey–West lag 0–13 (`posthoc/out/dm_bandwidth.csv`). For persistent loss
+  differences the short lag understates p (on test the §5.5 comparison, p = 0.0015 at the pre-registered lag, ranges 0.0003–0.016 over lags 0–13). The
+  models are nested and estimated on expanding windows, so this is a test of equal forecast accuracy at the estimated
+  parameters, in the Giacomini–White sense, not of the population models.
+- **TVP likelihood.** "Approximate-diffuse likelihood": the state starts at 0 with variance 10⁶·I, and the first k + 1
+  innovations are dropped. Because January-start design rows are rank-deficient, the diffuse prior still affects a few
+  early steps; with an exact-diffuse start (burn = 52) validation forecasts move by ≤ 0.5 Bcf and validation MAE by ≤ 0.03 Bcf (`docs/audit/multi/agent3_code.md`).
+- **Missing data.** A missing EIA stock, a missing weather day in any training week, or a missing forecast error raises
+  an error; nothing is filled silently (S-25, added 2026-12-01; all committed results were unaffected).
 
 ## Scope and limits that must appear
 
@@ -137,7 +158,7 @@ These phrases overclaim, or have no source:
   consistent with an omitted holiday effect; 2022-12-30 is confounded by Winter Storm Elliott")
 - any analyst-consensus magnitude
 - "distribution-free calibration" for time-series conformal intervals
-- "calibrated" without "marginally"
+- "calibrated" without "marginally" (for the contract's split conformal intervals)
 
 ## Contribution statement (suggested)
 
@@ -151,4 +172,4 @@ The honest findings:
   16.02 against 31.37.
 - Most of the remaining gain from the selected Kalman model is reproduced by a nonlinear response plus error correction.
 - Without a weather forecast nothing beats the five-year average beyond one week.
-- Conformal intervals are calibrated only marginally, not by season.
+- Conformal intervals are calibrated only marginally, not by season; calibrating within season (post-test) fixes this.

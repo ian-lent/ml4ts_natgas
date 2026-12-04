@@ -1,0 +1,325 @@
+\documentclass{article}
+% Course paper in the NeurIPS 2025 style. "preprint" prints the author block and drops the conference footer.
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,allcolors=blue!50!black}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\sisetup{detect-all}
+
+% Items only the student can supply. Grep for STUDENT before submitting; none may remain.
+\newcommand{\student}[1]{\textcolor{red}{\textbf{[STUDENT: #1]}}}
+\newcommand{\m}[1]{\texttt{#1}}
+
+\title{How Much of the Weekly U.S.\ Gas-Storage Change Can Public Weather Data Forecast? A Release-Calendar-Aware, Pre-Specified Evaluation}
+
+\author{Ian Lent \\ University of Pennsylvania \\ ML4TS course project}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\small \textbf{Video:} \student{video URL} \quad \textbf{Code:} \student{repository URL @ commit}
+\end{center}
+
+\begin{abstract}
+Every Thursday the U.S.\ Energy Information Administration (EIA) reports the weekly change in Lower-48 working gas in
+storage, and the five-year average of that change is the standard benchmark. We ask how much more accurately the change can be
+forecast one, two and four reports ahead using only public data available at each release (storage history and NOAA
+daily degree days, observed up to the release and climatology after it), and whether a Kalman-filter regression with
+drifting coefficients beats a static weather regression with error correction one report ahead. Every design choice was
+fixed in a version-controlled contract (local timestamps) before a 151-week final test (2024--2026) was opened once.
+One report ahead, the selected model has a test mean absolute error (MAE) of 13.3~Bcf if NOAA data post the next day, 16.0~Bcf under the
+two-day posting we observe, against 31.4 for the five-year average and 16.4 and 18.8 (same two cases) for the best pre-specified baseline, a static
+weather regression with error correction (Diebold--Mariano $p \le 0.0003$ in both cases). A post-test ablation shows that a static nonlinear regression with
+error correction reproduces most of that gain. Beyond one report, no model is distinguishable from the five-year
+average. Conformal intervals are calibrated on average but not by season.
+\end{abstract}
+
+\section{Introduction and research question}
+The weekly storage report is among the most closely watched releases in U.S.\ energy markets: futures prices respond to
+the gap between the reported change and expectations \citep{linn2004,gay2009,ederington2019}, and temperature is a primary driver of
+residential gas demand \citep{mu2007,timmer2007}. EIA publishes the five-year average of the same week as the reference
+point \citep{eia_method}. We are not aware of a public, reproducible evaluation of how far public data improve on it
+when forecasts are made on the release calendar itself; we did not collect analyst consensus forecasts.
+
+\textbf{Research question.} \emph{Using only public data available at each EIA release, how much more accurately than
+the five-year-average benchmark can the weekly Lower-48 storage change be forecast $h=1,2,4$ reports ahead, and does a
+Kalman-filter regression with drifting coefficients improve the one-report-ahead forecast beyond a static weather
+regression with one-week error correction?}
+
+\textbf{Contribution.} The methods are standard; the contribution is the evaluation. We provide (i) a leakage-audited,
+release-calendar-aware rolling-origin benchmark with a pre-specified selection rule and a single opening of the test;
+(ii) an \emph{information ladder} that separates the value of observed weather, climatology and (as a
+non-deployable reference) realized weather at each horizon; and (iii) intervals checked by season, not only on
+average. The findings include three negative results: drift is not shown to help, nothing beats the benchmark beyond
+one week, and split-conformal calibration fails by season.
+
+\section{Data and temporal prediction setup}
+\textbf{Data.} The target $\Delta_t$ is EIA's weekly net change in Lower-48 working gas (Bcf; latest vintage,
+including EIA's reclassifications), 2010-01-08 to 2026-11-20, 881 weeks \citep{eia_dnav,eia_method}. Weather is the
+NOAA Climate Prediction Center's daily CONUS heating degree days weighted by homes heated with utility gas, and cooling
+degree days weighted by population, from 2007 \citep{cpc_dd}. All data are U.S.\ government works. Over the training
+weeks the target has mean 0.1 and standard deviation 99.2~Bcf (range $-359$ to $+132$).
+
+\textbf{Timing.} A forecast is issued at a release (normally Thursday 10:30~ET; official 2025--26 dates, and a holiday
+rule before 2025). EIA measures stocks at 9:00~a.m.\ Central on Friday, so a target week covers the gas days
+Friday--Thursday; this window was chosen on training data only. At $h=1$ the target is the \emph{next} report,
+released seven days later, so $h=1$ is not the day-before ``storage estimate'' that analysts publish. NOAA data are
+available with a lag: the contract's primary assumes posting by the next morning (lag 1), but three file snapshots
+show posting two days later (lag 2, the contract's pre-specified sensitivity). We report both. Figure~\ref{fig:timeline} shows
+what is known at an origin.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/p1_information_timeline.pdf}
+\caption{What is known at a release. At $h=1$, five (lag 2) or six (lag 1) of seven gas days are observed on a regular
+Thursday; days not yet observed are filled with an origin-safe climatology (the ten prior complete years, smoothed over 15 days). At $h\ge2$ the
+weather is climatology.}
+\label{fig:timeline}
+\end{figure}
+
+\textbf{Information sets.} \emph{Observed + normal} (deployable): observed degree days up to the weather cutoff,
+climatology after it. \emph{Climatology}: no observed target-week weather. \emph{Realized weather}: the target week's
+actual degree days, a reference scenario that is never ranked.
+
+\textbf{Splits.} Training 2010--2019 (521 weeks), validation 2020--2023 (209 targets per horizon), test 2024-01-05 to
+2026-11-20 (151 targets per horizon). Origins roll weekly with an expanding window: models are refit at the first
+origin of each year and, for the state-space models, their state is updated with each new report. Every model is scored
+on identical cases.
+
+\section{Methods and baselines}
+\textbf{Baselines.} Persistence; seasonal naive; \m{avg5}, the mean change of the reported weeks nearest the same
+calendar date in the previous five years (a calendar-aligned approximation of EIA's average; a 52-week-lag version
+drifts 1.24 days a year and scored 31.28 vs 29.48 on validation); \m{arima\_fourier}, ARIMA(1,0,2) with two annual
+Fourier pairs, order chosen by training AIC \citep{akaike1974,hyndman2021}.
+
+\textbf{Weather regressions.} With $x_t = (1, \mathrm{HDD}_t, \mathrm{CDD}_t, s_t)$, where $s_t$ holds two annual
+Fourier pairs and degree days are weekly sums under the information set in use,
+\begin{equation}
+\m{ols}:\ \Delta_t = x_t^\top\beta + \varepsilon_t, \qquad
+\m{ols\_ar1}:\ \hat\Delta_{t+h} = x_{t+h}^\top\hat\beta + \hat\phi^{\,h}\,\hat\varepsilon_t,
+\label{eq:ols}
+\end{equation}
+where $\hat\varepsilon_t$ is the residual of the last reported week (its weather is observed) and $\hat\phi$ is its
+lag-one autocorrelation on the training window. \m{ols\_nl} adds $\mathrm{HDD}^2$, $\mathrm{HDD}\times$winter and
+$\mathrm{CDD}^2$ to capture the curvature of demand at the cold end.
+
+\textbf{Time-varying parameters.} \m{tvp} and \m{tvp\_nl} let the intercept and the two weather coefficients follow
+random walks \citep{harvey1989,durbin2012}:
+\begin{equation}
+\Delta_t = x_t^\top\beta_t + v_t,\quad v_t\sim N(0,r);\qquad \beta_t=\beta_{t-1}+w_t,\quad w_t\sim N(0,Q),
+\label{eq:tvp}
+\end{equation}
+with $Q=\mathrm{diag}(q_0,q_H,q_C,0,\dots,0)$, so the harmonic (and nonlinear) coefficients are constant states.
+estimated by the Kalman filter \citep{kalman1960}. The four variances are fit annually by maximizing an
+approximate-diffuse likelihood (initial state variance $10^6 I$, the first $k+1$ innovations dropped) with
+Nelder--Mead from three starts \citep{nelder1965}. The $h$-step forecast is $x_{t+h}^\top\hat\beta_t$ with variance
+$x^\top(P+hQ)x+r$. The contract pre-specifies \m{ols\_nl}, \m{tvp} and \m{tvp\_nl} as the three \emph{candidates}; the
+other models are pre-specified baselines.
+
+\textbf{Intervals.} Each weather model gives a Gaussian interval from its own predictive variance. We also compute split
+conformal intervals \citep{vovk2005,lei2018} on a rolling pool of the 104 most recent reported absolute errors (at least
+52, seeded by a 2018--19 warm-up), and adaptive conformal inference with delayed feedback
+\citep{gibbs2021,zaffran2022}. For time series these guarantees are approximate \citep{barber2023}.
+
+\section{Evaluation design}
+\textbf{Metrics.} MAE is primary; we also report RMSE, MASE (scale 40.58~Bcf, the training seasonal-naive MAE;
+\citealp{hyndman2006}) and coverage, width and interval score of 80\% and 95\% intervals
+\citep{winkler1972,gneiting2007}.
+
+\textbf{Tests.} Diebold--Mariano on absolute-error differences \citep{diebold1995}, with a Newey--West variance with
+Bartlett weights at lag $\max(h-1,1)$ \citep{newey1987} and the Harvey--Leybourne--Newbold small-sample factor
+\citep{harvey1997}, two-sided against $t_{n-1}$. This is a hybrid of the two, so we report the bandwidth sensitivity.
+Because the models are re-estimated on expanding windows, the test concerns the estimated forecasts
+\citep{giacomini2006}. Holm's correction \citep{holm1979} covers the three candidates against the best pre-specified
+baseline at each horizon. An 8-week moving-block bootstrap \citep{kunsch1989} (2{,}000 draws) gives intervals for MAE
+differences.
+
+\textbf{Selection and claims.} On validation only, the eligible model with the lowest MAE is selected, with ties within
+0.5~Bcf going to the simpler model. A candidate is \emph{supported} if it beats the best pre-specified baseline at Holm
+$p<0.05$ on validation, \emph{confirmed} if the test agrees, and \emph{established} only if the prospective holdout
+also agrees. The contract permits \emph{deployment} of a selected model whose advantage holds its sign on the test.
+The test was opened once by a script committed before it ran \citep{tashman2000}.
+
+\textbf{Selection history (main threat to validity).} The contract was frozen after preliminary validation scores
+existed. \m{ols\_nl} and \m{tvp\_nl} were designed after a validation-period plot of the filtered HDD coefficient;
+\m{ols\_ar1} and the calendar-aligned \m{avg5} were added after an AI audit; a few raw 2026 storage values were printed
+while debugging. Validation is therefore not untouched evidence for the candidates, and confirmatory weight rests on the
+single test and the prospective holdout.
+
+\section{Results}
+\begin{table}[t]
+\caption{MAE (Bcf), validation (209 targets) and test (151 targets) per horizon, information set observed + normal at
+lag 1 unless stated. Bold: the model selected on validation. Italic rows are references, never ranked.}
+\label{tab:mae}
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Validation 2020--2023} & \multicolumn{3}{c}{Test 2024--2026} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & $h=1$ & $h=2$ & $h=4$ & $h=1$ & $h=2$ & $h=4$ \\
+\midrule
+\m{avg5} (five-year average) & 29.48 & 29.48 & 29.48 & 31.37 & 31.37 & 31.37 \\
+\m{arima\_fourier} & 25.42 & \textbf{27.07} & \textbf{27.07} & 29.70 & \textbf{32.62} & \textbf{32.83} \\
+\m{ols} & 19.08 & 27.31 & 27.20 & 19.31 & 33.43 & 33.45 \\
+\m{ols\_ar1} & 15.52 & 26.77 & 27.08 & 16.41 & 32.72 & 33.41 \\
+\m{ols\_nl} & 17.69 & 27.34 & 27.23 & 16.76 & 32.28 & 32.24 \\
+\m{tvp} & 15.36 & 27.69 & 30.24 & 16.78 & 32.96 & 37.49 \\
+\m{tvp\_nl} & \textbf{14.09} & 27.82 & 29.25 & \textbf{13.26} & 30.42 & 31.42 \\
+\midrule
+\m{tvp\_nl}, lag 2 (realistic posting) & 15.74 & -- & -- & 16.02 & -- & -- \\
+\m{ols\_ar1}, lag 2 & 17.14 & -- & -- & 18.75 & -- & -- \\
+\emph{\m{tvp\_nl}, climatology only} & \emph{26.29} & \emph{27.82} & \emph{29.25} & \emph{29.33} & \emph{30.53} & \emph{31.42} \\
+\emph{\m{tvp\_nl}, realized weather} & \emph{13.49} & \emph{15.42} & \emph{15.97} & \emph{11.64} & \emph{12.97} & \emph{13.91} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Selection (validation) and confirmation (test) of the selected model against the best pre-specified
+baseline and against \m{avg5}. $\Delta$ = MAE difference (Bcf), negative favours the selected model; brackets: 8-week
+block bootstrap 95\% interval.}
+\label{tab:confirm}
+\centering\footnotesize
+\newcommand{\rr}{\raggedright\arraybackslash}
+\begin{tabular}{@{}l>{\rr}p{2.2cm}>{\rr}p{2.95cm}>{\rr}p{3.75cm}>{\rr}p{2.75cm}@{}}
+\toprule
+$h$ & Selected & Validation vs baseline & Test vs baseline & Test vs \m{avg5} \\
+\midrule
+1 & \m{tvp\_nl} & \m{ols\_ar1}: $\Delta=-1.44$, Holm $p=0.080$ (not supported) & $\Delta=-3.15$ $[-4.88,-1.30]$, Holm $p=0.00066$ & $\Delta=-18.1$ $[-26.3,-10.8]$ \\
+1 & \m{tvp\_nl}, lag 2 & $\Delta=-1.40$, $p=0.054$ & $\Delta=-2.72$ $[-4.16,-1.32]$, $p=0.0001$ & \\
+2 & \m{arima\_fourier} & no candidate supported & \m{ols\_ar1}: $\Delta=-0.11$ $[-1.64,1.84]$ & $+1.25$ $[-1.34,4.35]$ \\
+4 & \m{arima\_fourier} & no candidate supported & (is the baseline) & $+1.46$ $[-0.98,4.44]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{One report ahead.} Observed weather more than halves the error of the five-year average (Table~\ref{tab:mae},
+Figure~\ref{fig:ladder}): at the realistic lag 2 the selected \m{tvp\_nl} scores 16.02 against 31.37, and the
+five-year-average approximation alone explains 0.785 of test variance against 0.967 for \m{tvp\_nl}. Against \m{ols\_ar1}, \m{tvp\_nl}
+was inconclusive on validation (Holm $p=0.080$; power about 0.49 at the observed effect) and then significantly better
+on the single test at both lags (Table~\ref{tab:confirm}), in every test year ($-2.7$ to $-3.5$~Bcf) and in 62\% of
+test weeks. The headline $p$ stays $\le 0.0004$ for every Newey--West lag from 0 to 13. Under the contract this is
+\emph{selected and test-significant, not supported}; the model meets the deployment condition, but no route to
+``established'' exists for it. Two disclosures belong here. The 2026 refit stopped at a local optimum; at the better
+optimum the test MAE is 13.56 ($p=0.0007$), and the saved numbers are the valid output of the frozen estimator. And the
+target includes reclassifications (2021-06-11 contains a 51~Bcf Pacific reclassification).
+
+\textbf{What drives the gain (post-test).} No pre-specified model combined a nonlinear weather response with error
+correction, so we added two comparators after the test, labelled exploratory. \m{ols\_nl} plus the one-week correction
+scores 14.13 on test against 13.26 for \m{tvp\_nl} ($p=0.087$) and 14.32 against 14.09 on validation ($p=0.67$),
+recovering about 72\% of \m{tvp\_nl}'s gain over \m{ols\_ar1}; letting only the intercept drift scores 13.47
+($p=0.68$). In both test cold spells, the static \m{ols\_nl} beats \m{tvp\_nl} (January 2024: 24.7 vs 26.9; January
+2025: 31.1 vs 37.8). Drift in the weather coefficients is therefore not shown to improve forecasts: most of the gain is
+reproduced by a nonlinear degree-day response and error correction, and the remaining difference is not significant.
+The contract's own drift criterion (\m{tvp\_nl} vs \m{ols\_nl}, test $p=0.0015$) was formally met, but we do not claim
+drift, because that comparator lacks error correction.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/p2_information_ladder.pdf}
+\caption{MAE by horizon and information set. Observed weather drives the $h=1$ gain at either lag; beyond one report
+every deployable model sits on the five-year average. The realized-weather line is a reference scenario, not a forecast.}
+\label{fig:ladder}
+\end{figure}
+
+\textbf{Beyond one report.} Without a weather forecast, nothing is distinguishable from the five-year average: the
+selected ARIMA scores 32.62 and 32.83 against 31.37, and both bootstrap intervals contain zero (a non-rejection, not
+an equivalence). With the target week's realized weather, \m{tvp\_nl} would score 12.97 and 13.91; this is a
+model-specific reference scenario, not an achievable target, and the value of an actual weather forecast was not
+measured.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/p3_coverage_by_season.pdf}
+\caption{Coverage of \m{tvp\_nl}'s 80\% intervals by season. Grey: the contract's split conformal. Rust:
+season-conditional conformal, added after the test (exploratory).}
+\label{fig:coverage}
+\end{figure}
+
+\textbf{Uncertainty.} Gaussian 80\% intervals under-cover at $h\ge2$ (test 0.52--0.61) because they treat the target
+week's weather as known. Split conformal restores coverage marginally (test 0.76--0.83 across weather models and
+horizons) but not by season: at $h\ge2$ on test it covers 0.96--0.99 in injection weeks and 0.44--0.56 in withdrawal
+weeks (Figure~\ref{fig:coverage}). Calibrating within season, post-test, gives 0.75--0.85 in each season, with winter
+intervals about twice as wide. The selected $h=1$ interval (Gaussian, chosen by interval score) covers 0.742 on
+validation (155 of 209; exact binomial $p=0.038$ against 0.80), 0.77 on test and 0.68 on test at lag 2. ACI was no
+better than split conformal on the $\gamma$ grid used. The $h=1$ errors are close to unbiased and heavy-tailed; Christmas weeks show
+large positive errors in validation and test, consistent with an omitted holiday effect (2022-12-30 is confounded by
+Winter Storm Elliott).
+
+\section{Limitations, response to feedback, and conclusions}
+\textbf{Limitations.} The study covers the Lower-48 aggregate and CONUS degree days only, with no supply, LNG, power-burn
+or holiday inputs, and one test window of about three winters. Scores are against the latest vintage, not the first
+print. Release dates before 2025 come from a rule. The NOAA posting lag is inferred from three snapshots. The
+pre-specification is version-controlled with local timestamps only, not independently timestamped. We did not collect
+analyst consensus forecasts and make no claim about their accuracy. The selection history (Section~4) means validation
+is not untouched for the candidates.
+
+\textbf{Unresolved experiment.} The prospective holdout issues frozen forecasts every week from 2026-11-25; a contract
+amendment, committed before the first target was released, adds the lag-2 rows and the two post-test comparators and fixes
+one test of \m{tvp\_nl} against \m{ols\_ar1} ($h=1$, lag 2) at 87 scored weeks (about 82 weeks give 80\% power at the test-sized effect). Scored weeks at submission:
+\student{N}. Until then the holdout is descriptive.
+
+\textbf{Response to feedback.} \student{list instructor or peer feedback and the action taken for each, or state that
+none was received.} The project was also reviewed by AI audits (Section~7); these are not course feedback.
+
+\textbf{Conclusions.} Observed public weather more than halves the one-report-ahead error of the five-year benchmark
+(16.0 vs 31.4~Bcf at realistic data latency). The selected Kalman model beats the best pre-specified baseline on the
+single test, but a nonlinear response plus error correction reproduces most of that gain, so drift is not identified as
+the cause. Without a weather forecast nothing beats the benchmark beyond one report, and conformal intervals need
+seasonal calibration to be trustworthy in winter.
+
+\section{AI-use disclosure}
+\textbf{Tools.} Claude Opus 5.5 (Anthropic), used through Claude Code, including sub-agents that followed the course
+prompt cards. \textbf{Tasks.} All code (data loaders, release calendar, models, backtest, intervals, tests, figures);
+the evaluation contract and its amendments; the planning documents; this paper's draft; and every audit (two prompt-card
+audits and an eight-agent audit with a synthesis), which are AI reviews, not independent human review.
+\textbf{Verification.} 17 automated tests (leakage perturbation tests, the test seal, the release calendar, the
+five-year average, conformal intervals); three independent re-derivations of the saved forecasts from raw data
+(agreement to about $10^{-13}$); byte-identical regeneration of every test table from the saved forecasts; asserted
+controls for every post-test analysis. Personal checks: \student{date and result of each check in the guide's
+\S16 checklist, and confirmation that every reference was read}. \textbf{Corrections after auditing AI output.} A
+one-day error in the weather window; a five-year average that drifted 1.24 days a year; a missing error-correcting
+baseline; test-period statistics in the plan; a selection rule written after preliminary scores (the contract was then
+frozen); a false claim that the conformal cap never bound; the next-day NOAA posting assumption; overclaimed drift,
+``untouched test'' and interval wording; and an unsourced analyst-consensus figure, removed.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Full scores and reproduction}
+\begin{table}[h]
+\caption{Additional baselines and post-test comparators, $h=1$ MAE (Bcf). Post-test rows are exploratory
+(\texttt{posthoc/out/ablation.csv}).}
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Validation & Test & Test, lag 2 & Status \\
+\midrule
+Persistence & 32.37 & 37.05 & -- & pre-specified \\
+Seasonal naive & 37.62 & 39.11 & -- & pre-specified \\
+\m{ols}, climatology only & 27.25 & 33.28 & -- & reference \\
+\m{ols\_nl} + one-week correction & 14.32 & 14.13 & 16.89 & post-test \\
+\m{tvp\_nl}, intercept drift only & 14.47 & 13.47 & 16.77 & post-test \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Reproduction.} Python 3.12.2, \texttt{requirements.lock}. The exact 67 raw files are committed as
+\texttt{data/raw\_snapshot\_2026-11-30.tar.gz} with SHA-256 hashes in \texttt{data/MANIFEST.csv}. The README lists the
+commands; \texttt{regenerate\_test\_tables.py} rebuilds every test table from the saved forecasts without forecasting,
+and \texttt{posthoc/run\_posthoc.py} rebuilds every post-test result. The contract (\texttt{docs/contract/}), the audits
+(\texttt{docs/audit/}) and the authoritative claim set (\texttt{docs/CLAIMS.md}) are in the repository.
+
+\end{document}

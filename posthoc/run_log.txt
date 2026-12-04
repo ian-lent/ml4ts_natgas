@@ -306,3 +306,39 @@ validation            1  4 tvp_nl_int   ols_ar1 209 27.4631  27.0834   0.3796 0.
       test            2  4 ols_nl_ar1    tvp_nl 151 32.1320  31.4164   0.6632 0.5082
       test            2  4 ols_nl_ar1   ols_ar1 151 32.1320  33.4088  -2.0672 0.0404
       test            2  
+== mondrian_by_season
+    period   model  h  level          method     season   n  missing  coverage    width
+validation     ols  1   0.80 split_conformal  injection 123        0    0.8699  62.2986
+validation     ols  1   0.80 split_conformal withdrawal  86        0    0.7209  62.5600
+validation     ols  1   0.80 split_conformal        all 209        0    0.8086  62.4062
+validation     ols  1   0.80 mondrian_season  injection 123        0    0.8130  57.6332
+validation     ols  1   0.80 mondrian_season withdrawal  86        0    0.7791  69.4421
+validation     ols  1   0.80 mondrian_season        all 209        0    0.7990  62.4924
+validation     ols  1   0.95 split_conformal  injection 123        0    0.9593  97.0132
+validation     ols  1   0.95 split_conformal withdrawal  86        0    0.9302  96.6618
+validation     ols  1   0.95 split_conformal        all 209        0    0.9474  96.8686
+validation     ols  1   0.95 mondrian_season  injection 123        0    0.9675  90.2514
+validation     ols  1   0.95 mondrian_season withdrawal  86        0    0.9535 122.1855
+validation     ols  1   0.95 mondrian_season        all 209        0    0.9617 103.3918
+validation     ols  2   0.80 split_conformal  injection 123        0    0.9350  84.9096
+validation     ols  2   0.80 split_conformal withdrawal  86        0    0.5930  87.4314
+validation     ols  2   0.80 split_conformal        all 209        0    0.7943  85.9473
+validation     ols  2   0.80 mondrian_season  injection 123        0    0.7967  57.7879
+validation     ols  2   0.80 mondrian_season withdrawal  86        0    0.8140 134.4005
+validation     ols  2   0.80 mondrian_season        all 209        0    0.8038  89.3127
+validation     ols  2   0.95 split_conformal  injection 123        0    1.0000 177.8625
+validation     ols  2   0.95 split_conformal withdrawal  86        0    0.8953 176.8315
+validation     ols  2   0.95 split_conformal        all 209        0    0.9569 177.4383
+validation     ols  2   0.95 mondrian_season  injection 123        0    0.9675 120.4793
+validation     ols  2   0.95 mondrian_season withdrawal  86        0    0.9651 254.2449
+validation     ols  2   0.95 mondrian_season        all 209        0    0.9665 175.5216
+validation     ols  4   0.80 split_conformal  injection 123        0    0.9350  84.7658
+validation     ols  4   0.80 split_conformal withdrawal  86        0    0.5814  86.2619
+validation     ols  4   0.80 split_conformal        all 209        0    0.7895  85.3814
+validation     ols  4   0.80 mondrian_season  injection 123        0    0.8049  57.8465
+validation     ols  4   0.80 mondrian_season withdrawal  86        0    0.8140 135.5819
+validation     ols  4   0.80 mondrian_season        all 209        0    0.8086  89.8333
+validation     ols  4   0.95 split_conformal  injection 123        0    1.0000 173.0904
+validation     ols  4   0.95 split_conformal withdrawal  86        0    0.8953 175.1772
+validation     ols  4   0.95 split_conformal        all 209        0    0.9569 173.9491
+validati

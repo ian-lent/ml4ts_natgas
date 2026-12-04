@@ -14,7 +14,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
 tar -xzf data/raw_snapshot_2026-11-30.tar.gz -C data   # the exact raw files the results were computed from (public domain)
 shasum -a 256 -c <(tail -n +2 data/MANIFEST.csv | awk -F, '{print $3"  data/raw/"$1}')   # must print OK x67
 # optional: .venv/bin/python -m natgas.fetch  re-downloads the latest vintage, which adds weeks and so will NOT match the manifest
-.venv/bin/python -W ignore -m pytest -q tests         # 15 tests, ~1.5 min
+.venv/bin/python -W ignore -m pytest -q tests         # 17 tests, ~1.5 min
 .venv/bin/python -W ignore choose_window.py           # training-only weather window -> results/window_choice.csv
 .venv/bin/python -W ignore choose_arima.py            # training-only ARIMA order -> results/arima_choice.csv
 .venv/bin/python -W ignore run_validation.py          # validation backtest, selection, subgroups, lag 2 (~3 min)
@@ -24,6 +24,7 @@ shasum -a 256 -c <(tail -n +2 data/MANIFEST.csv | awk -F, '{print $3"  data/raw/
 .venv/bin/python -W ignore run_diagnostics.py         # residual and innovation diagnostics, figures 5-6
 .venv/bin/python -W ignore posthoc/run_posthoc.py     # POST-TEST exploratory diagnostics (see posthoc/README.md)
 .venv/bin/python -W ignore make_figures.py            # figures 1-4
+.venv/bin/python -W ignore paper_figures.py           # the three paper-width (5.5 in) figures -> figures/paper/
 .venv/bin/python -W ignore docs/guide/build_guide.py  # the methods-and-results guide (PDF)
 ```
 
@@ -53,7 +54,7 @@ git add results/prospective data/fetch_log.csv && git commit -m "Prospective iss
 - `natgas/info.py`: what is known at each origin; the Friday-to-Thursday weather window; the three information sets; the origin-safe climatology.
 - `natgas/models.py`: baselines, ARIMA with Fourier terms, the static and nonlinear weather regressions, and the time-varying-parameter state-space models (Kalman filter).
 - `natgas/backtest.py`: `Forecaster` (the frozen protocol, one origin at a time), the rolling-origin backtest, scores, MASE, coverage, HLN Diebold-Mariano, Holm.
-- `natgas/intervals.py`: split-conformal and adaptive conformal intervals.
+- `natgas/intervals.py`: split-conformal and adaptive conformal intervals; season-conditional (Mondrian) conformal, post-test.
 - `natgas/prospective.py`: the prospective holdout (frozen lag-1 issue; Amendment 2 issue; scoring).
 - `posthoc/`: post-test exploratory diagnostics requested by the multi-agent audit.
 - `docs/audit/`: the Card 7.7 audits and the 8-agent audit with its synthesis.

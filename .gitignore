@@ -3,3 +3,5 @@ data/raw/
 __pycache__/
 *.pyc
 results/*.parquet
+.DS_Store
+.Rhistory

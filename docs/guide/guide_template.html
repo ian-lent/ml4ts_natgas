@@ -107,6 +107,7 @@ dl{margin:0 0 8pt}dt{font-family:"IBM Plex Sans",sans-serif;font-weight:600;font
 <div><span class="n">14</span>Limitations and open issues</div>
 <div><span class="n">15</span>The final independent audit</div>
 <div><span class="n">15b</span>The multi-agent audit and what it changed</div>
+<div><span class="n">15c</span>Follow-up fixes after the audit report</div>
 <div><span class="n">16</span>Your audit checklist</div>
 <div><span class="n">A</span>File map and commands</div>
 <div><span class="n">B</span>Glossary</div>
@@ -118,7 +119,7 @@ dl{margin:0 0 8pt}dt{font-family:"IBM Plex Sans",sans-serif;font-weight:600;font
 <li><b>But the drifting coefficients are not what wins.</b> In a post-test ablation, a static nonlinear regression with error correction scores {{abl_olsnlar1_test}} on test (p = {{abl_olsnlar1_p}} against <code>tvp_nl</code>) and reproduces most of the gain; letting only the intercept drift scores {{abl_tvpint_test}} (p = {{abl_tvpint_p}}).</li>
 <li><b>By the contract's own strict rule, that improvement is not yet "supported".</b> The rule required significance on validation first, and validation gave Holm p = {{v_dm_holm}}. The honest statement is "selected on validation by the frozen rule, then significantly better on the single pre-registered test". Under the contract a claim that was never "supported" cannot become "established". The live prospective holdout can add independent evidence, and Amendment 2 fixes its single test at 87 scored weeks. The contract does permit <i>deploying</i> <code>tvp_nl</code> one week ahead.</li>
 <li><b>Two and four weeks ahead, nothing reliably beats the five-year average.</b> Without a weather forecast, the selected model is not distinguishable from the five-year average. A realized-weather reference scenario (model-specific, not deployable) puts the h = 2 error at about {{t_tvp_nl_2_oracle}} Bcf, so a good weather forecast could help; its actual value was not measured. Model structure matters too: in that scenario the nonlinear model beats the linear TVP by about 9 Bcf at h = 4.</li>
-<li><b>Uncertainty is calibrated only on average.</b> Model-based (Gaussian) 80% intervals cover only 52–65% of outcomes beyond one week on validation (52–61% on test), because they treat the target week's weather as known. Split-conformal intervals cover about 80% overall on both validation and test, but not by season: on test at h ≥ 2 they cover 0.96–0.99 in injection weeks and 0.44–0.56 in withdrawal weeks (§15b).</li>
+<li><b>Uncertainty is calibrated only on average.</b> Model-based (Gaussian) 80% intervals cover only 52–65% of outcomes beyond one week on validation (52–61% on test), because they treat the target week's weather as known. Split-conformal intervals cover about 80% overall on both validation and test, but not by season: on test at h ≥ 2 they cover 0.96–0.99 in injection weeks and 0.44–0.56 in withdrawal weeks (§15b). Calibrating within season (post-test, §15c) restores roughly 80% in each season, with much wider winter intervals.</li>
 </ul>
 </section>
 
@@ -273,7 +274,7 @@ In <code>results/test_forecasts.csv</code>, every h = 1 row on a regular Thursda
 <p>The h-step forecast is x′β with variance x′(P + hQ)x + r. The four variances (r, q<sub>0</sub>, q<sub>HDD</sub>, q<sub>CDD</sub>) are estimated by maximum likelihood using the prediction-error decomposition:</p>
 <ul>
 <li>the filter starts diffuse, with P<sub>0</sub> = 10<sup>6</sup>I;</li>
-<li>the first k + 1 steps are excluded from the likelihood, because a diffuse prior has no forecast to score;</li>
+<li>the first k + 1 steps are excluded from the likelihood, because a diffuse prior has no forecast to score. Call this an <b>approximate-diffuse likelihood</b> (S-20): January-start design rows are rank-deficient, so the prior still touches a few early steps. With an exact-diffuse start (burn = 52) validation forecasts move by ≤ 0.5 Bcf and validation MAE by ≤ 0.03 Bcf (Agent 3);</li>
 <li>the optimizer (Nelder–Mead) runs from three starting points to avoid local optima, as Card 5.1 asks.</li>
 </ul>
 <p>Two different updates are kept separate. Variances are <b>refit</b> once a year. The state β is <b>updated</b> weekly with each new report.</p>
@@ -338,7 +339,8 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <li><b>Small-sample correction:</b> the statistic is multiplied by √[(n + 1 − 2h + h(h − 1)/n)/n] and referred to Student t with n − 1 degrees of freedom.</li>
 </ul>
 <p class="eq">DM = d̄ / √(V̂<sub>NW</sub>/n) × √[(n + 1 − 2h + h(h−1)/n)/n] &nbsp;~&nbsp; t<sub>n−1</sub><span class="tag">(4)</span></p>
-<p><b>Holm adjustment.</b> We test three novel candidates at each horizon, so one of them would cross p &lt; 0.05 by luck fairly often. Holm's step-down method controls the chance of any false win across the family: sort the p-values, multiply the smallest by 3, the next by 2, the largest by 1, and keep them monotone.</p>
+<p><b>Exactly what this is (S-19).</b> The weights are Bartlett (Newey–West) while the small-sample factor is HLN's, which assumes a rectangular kernel at lag h − 1, so the test is a hybrid; the paper must say so. The lag max(h − 1, 1) is short when the loss difference is persistent: the headline comparison keeps p ≤ 0.0004 at every lag 0–13 (<code>posthoc/out/dm_bandwidth.csv</code>), but weaker comparisons can lose significance. The models are nested and re-estimated on expanding windows, so the test is about equal accuracy of the <i>estimated</i> forecasts (the Giacomini–White view), not of the population models.</p>
+<p><b>Holm adjustment.</b> We test three novel candidates at each horizon, so one of them would cross p &lt; 0.05 by luck fairly often. Holm's step-down method controls the chance of any false win across the family: sort the p-values, multiply the smallest by 3, the next by 2, the largest by 1, and keep them monotone. The family is the three candidates (<code>ols_nl</code>, <code>tvp</code>, <code>tvp_nl</code>) against the best pre-specified baseline, separately at each horizon, with two-sided p-values.</p>
 <p><b>Moving-block bootstrap.</b> As a second, assumption-light check, resample the loss differentials in blocks of 8 consecutive weeks, which preserves their autocorrelation. Do this 2,000 times (seed 20261130) and read the 2.5th and 97.5th percentiles of the mean difference.</p>
 <h3>7.4 The selection rule</h3>
 <p>At each horizon, on validation only: pick the eligible candidate with the lowest MAE. Eligible means the deployable weather models plus the no-weather baselines; the oracle never counts. If several are within 0.5 Bcf of the best, the simplest wins, in a fixed order from persistence up to <code>tvp_nl</code>. A novel candidate is <b>supported</b> only if two conditions hold:</p>
@@ -348,7 +350,7 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 </ul>
 <p>A supported claim is <b>confirmed</b> if the test agrees in sign, and <b>established</b> if the prospective holdout also agrees.</p>
 <h3>7.5 Prediction intervals</h3>
-<p>Every weather model gives a Gaussian interval, forecast ± z·σ̂, where σ̂ is the model's own predictive SD. Gaussian intervals assume the model is right about its own uncertainty, which it usually is not. Two distribution-free alternatives:</p>
+<p>Every weather model gives a Gaussian interval, forecast ± z·σ̂, where σ̂ is the model's own predictive SD. Gaussian intervals assume the model is right about its own uncertainty, which it usually is not. Two alternatives calibrated on the model's own recent errors (for time series their guarantee is only approximate and only on average, so we never call them "distribution-free"):</p>
 <ul>
 <li><b>Split conformal.</b> Take the absolute errors of the most recent 104 reported cases of the same model and horizon (at least 52). The interval half-width is the ⌈(n + 1)(1 − α)⌉-th smallest of them. If that rank exceeds n (for ACI, whenever α<sub>t</sub> has been pushed to zero or below), the largest error stands in for an unbounded interval. The cap never bound for split conformal. It did bind for ACI with γ = 0.05: in 27 validation cells (600 cases; at most 69 of 209 in a cell) and 2 test cells (41 cases), which the final audit caught after we had wrongly reported zero. At the start of validation there are no earlier validation cases, so the pool is seeded with a <b>warm-up</b>: the same rolling protocol run on 2018–2019 targets, used for calibration only and never scored (contract Amendment 1, committed before any interval was computed).</li>
 <li><b>Adaptive conformal inference (ACI).</b> Adjust the miscoverage level after each outcome: α<sub>t+1</sub> = α<sub>t</sub> + γ(α − 1[miss<sub>t</sub>]). After misses the interval widens; after hits it narrows. Feedback is <i>delayed</i>: an h-step miss is known only when its target is reported. γ ∈ {0.005, 0.01, 0.05} is chosen on validation.</li>
@@ -456,7 +458,7 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <p><b>What it shows.</b></p>
 <ul>
 <li>Gaussian intervals are overconfident beyond one week: about 52–65% coverage at a nominal 80%. They take the model's own uncertainty at face value and ignore the uncertainty of the weather inputs. Card 6.1 warns about exactly this: "do not present scenario bands as accounting for all input uncertainty".</li>
-<li>Conformal intervals reach about 80% on validation and stay there on the held-out test, the out-of-sample evidence that the calibration is real.</li>
+<li>Conformal intervals reach about 80% on validation and stay there on the held-out test, so the <i>average</i> calibration holds out of sample. It does not hold by season (Table 29), which season-conditional calibration fixes (Table 31, post-test).</li>
 <li>ACI adds nothing over split conformal. Its best γ is the smallest on the grid, so there was no regime shift for it to adapt to. That is a negative result, and a valid one.</li>
 </ul>
 <div class="tcap">Table 20. <span>Interval method selected under §5.6 (80% interval score), validation.</span></div>
@@ -520,7 +522,7 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <ul>
 <li><b>Final vintage, not first print.</b> Scores are against revised values. The real-time forecaster faced the unrevised first print plus revision noise. Not measured.</li>
 <li><b>Release dates before 2025 are rule-based.</b> The rule matches every regular holiday EIA published for 2025–26 but cannot reproduce irregular events (such as a day of mourning) in earlier years.</li>
-<li><b>NOAA availability is assumed</b> to be next morning. The lag-2 run shows what one day of delay costs.</li>
+<li><b>NOAA availability.</b> The pre-registered primary assumes next-morning posting; three file snapshots show two-day posting, so every h = 1 headline is given at both lags, and the prospective holdout logs posting times.</li>
 <li><b>CONUS-aggregate weather.</b> One national HDD hides regional patterns. The regional extension was dropped to keep the scope focused.</li>
 </ul>
 <h4>Models</h4>
@@ -540,10 +542,11 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 </ul>
 <h4>Open items</h4>
 <ol>
-<li>Keep issuing the prospective holdout weekly. Report the scored weeks by the deadline, labelled as a small sample.</li>
+<li>Keep issuing the prospective holdout weekly (<code>issue-amend2</code> on release day, then <code>issue</code>; commit before the next release). Report the scored weeks by the deadline, labelled as a small sample.</li>
 <li>Make the code accessible: push to a repository, or attach a zip without <code>data/raw</code>.</li>
-<li>Finish the AI disclosure. It should state what Claude did and what <i>you</i> personally checked, using the checklist in §16.</li>
-<li>Write the paper from this guide's claims ledger.</li>
+<li>Finish the AI disclosure. It should state what Claude did and what <i>you</i> personally checked, using the checklist in §16, and any human feedback (or that none was received).</li>
+<li>Write the paper from <code>docs/CLAIMS.md</code>, using the paper-width figures in §15c.</li>
+<li>Optional, not done: a first-print target (needs EIA's revision archive), EIA's exact interpolated five-year average, an equivalence test (TOST) or model confidence set for h ≥ 2.</li>
 </ol>
 </section>
 
@@ -576,6 +579,28 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 {{table_refit}}
 </section>
 
+<!-- 15c -->
+<section>
+<h2><span class="num">15c</span>Follow-up fixes after the audit report (2026-12-01)</h2>
+<p>The final audit report (<code>docs/audit/multi/FINAL_AUDIT_REPORT.md</code>) left five items that did not need you. All five are now done; nothing changed a saved forecast or a contract result.</p>
+<table class="small">
+<thead><tr><th style="width:9%">Item</th><th style="width:36%">Problem</th><th>Fix and where it is</th></tr></thead>
+<tbody>
+<tr><td>S-25</td><td>A missing EIA stock or a missing weather day in a training week would have summed to a silently low value (the auditor showed HDD 83 instead of 135 for a truncated week); a NaN error would have shrunk a score cell.</td><td>All three now raise (<code>natgas/data.py</code>, <code>natgas/info.py: realized_weekly</code>, <code>natgas/backtest.py: scores</code>), with a new test. This matters most for the weekly live issue, if NOAA posts late.</td></tr>
+<tr><td>S-03 remedy</td><td>Split conformal is calibrated only on average: in winter it covers 0.44–0.56 at h ≥ 2 on test.</td><td>Season-conditional ("Mondrian") conformal: the same rule, calibrated on the 52 most recent scores <i>from the same season</i> (at least 26). Table 31 and Figure 19. <b>Post-test</b>, added after the audit, so it is a remedy to report, not a finding.</td></tr>
+<tr><td>S-18</td><td>No figure was legible at the NeurIPS text width (5.5 in).</td><td><code>paper_figures.py</code> draws the three main-text figures at 5.5 in with text ≥ 7 pt, as vector PDF and 300 dpi PNG (Figures 17–19).</td></tr>
+<tr><td>S-19</td><td>The DM test was not described exactly.</td><td>§7.3 now states the hybrid kernel, the bandwidth sensitivity, the Holm family and the Giacomini–White reading; the same wording is in <code>docs/CLAIMS.md</code>.</td></tr>
+<tr><td>S-20</td><td>"Diffuse burn-in" overstated what the likelihood does.</td><td>§5.5 now says "approximate-diffuse likelihood" and cites the burn = 52 sensitivity (≤ 0.03 Bcf MAE).</td></tr>
+</tbody></table>
+<p><b>How the fixes were checked.</b> {{n_tests}} tests pass; <code>regenerate_test_tables.py</code> reproduces all six test tables byte for byte; every earlier post-test output was regenerated identically (the guards changed nothing because no data were missing); the frozen live forecast file is unchanged (SHA-256 starts <code>f8ef5ca3</code>).</p>
+<div class="tcap">Table 31. <span>80% interval coverage and mean width (Bcf) by season, ranges across the five weather models: the contract's split conformal against season-conditional conformal (post-test; posthoc/out/mondrian_by_season.csv).</span></div>
+{{table_mondrian}}
+<p><b>Reading Table 31.</b> Season-conditional calibration brings every season to about 80% (test 0.75–0.85, validation 0.78–0.84). It does so honestly: winter intervals roughly double in width at h ≥ 2, because winter errors really are about twice as large, and summer intervals get narrower. The plain split-conformal interval had been one width for the whole year, too wide in summer and too narrow in winter, and the two errors cancelled in the annual average.</p>
+<figure><img src="fig/p1_information_timeline.png"><figcaption><span class="fn">Figure 17.</span> Paper figure 1 (5.5 in). What is known at a Thursday release. At h = 1 six of seven gas days are observed if NOAA posts by the next morning (lag 1), five under the realistic two-day posting (lag 2); h ≥ 2 uses climatology only.</figcaption></figure>
+<figure><img src="fig/p2_information_ladder.png"><figcaption><span class="fn">Figure 18.</span> Paper figure 2. MAE by horizon and information set, validation and test. Observed weather more than halves the h = 1 error against the five-year average at either lag; beyond one week every deployable model sits on the benchmark. The realized-weather line is a reference scenario, not a forecast.</figcaption></figure>
+<figure><img src="fig/p3_coverage_by_season.png"><figcaption><span class="fn">Figure 19.</span> Paper figure 3. Coverage of <code>tvp_nl</code>'s 80% intervals by season. Grey: the contract's split conformal, over-covering in summer and under-covering in winter. Rust: season-conditional conformal (post-test), near 0.80 in both seasons.</figcaption></figure>
+</section>
+
 <!-- 16 -->
 <section>
 <h2><span class="num">16</span>Your audit checklist</h2>
@@ -593,7 +618,7 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <tr><td>8</td><td>The five-year average</td><td>Pick a target; average the reported weeks nearest the same date in the previous five years</td><td>Matches <code>avg5</code> in the forecast file (see <code>test_five_year_average_matches_calendar_date</code>)</td></tr>
 <tr><td>9</td><td>The window choice used training only</td><td><code>.venv/bin/python -W ignore choose_window.py</code></td><td>Table 1; the script filters to weeks ≤ 2019-12-27</td></tr>
 <tr><td>10</td><td>DM and Holm</td><td>Recompute the h = 1 test DM from the saved errors with <code>natgas.backtest.dm_test</code></td><td>p = {{t_dm_p}}</td></tr>
-<tr><td>11</td><td>Coverage</td><td>From <code>results/test_intervals.csv</code>, read split-conformal 80% coverage</td><td>About 0.76–0.84 for every weather model and horizon</td></tr>
+<tr><td>11</td><td>Coverage</td><td>From <code>results/test_intervals.csv</code>, read split-conformal 80% coverage</td><td>0.76–0.83 for every weather model and horizon</td></tr>
 <tr><td>12</td><td>The prospective issue is untouched</td><td><code>git log -- results/prospective</code>; re-issue for a past week with <code>tests/test_prospective.py</code></td><td>Committed before 2026-12-03 10:30 ET; the test passes</td></tr>
 <tr><td>13</td><td>Rebuild this guide</td><td><code>.venv/bin/python -W ignore docs/guide/build_guide.py</code></td><td>The same numbers (every one is read from <code>results/</code>)</td></tr>
 </tbody></table>
@@ -610,23 +635,29 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <tr><td><code>natgas/info.py</code></td><td>Origin-safe climatology; the Friday–Thursday window; information sets</td></tr>
 <tr><td><code>natgas/models.py</code></td><td>Baselines, ARIMA, regressions, TVP (Kalman)</td></tr>
 <tr><td><code>natgas/backtest.py</code></td><td><code>Forecaster</code>, rolling-origin backtest, scores, DM, Holm, test seal</td></tr>
-<tr><td><code>natgas/intervals.py</code></td><td>Split conformal and ACI</td></tr>
+<tr><td><code>natgas/intervals.py</code></td><td>Split conformal, ACI, and (post-test) season-conditional conformal</td></tr>
 <tr><td><code>natgas/prospective.py</code></td><td>Weekly live forecasts and scoring</td></tr>
 <tr><td><code>choose_window.py</code>, <code>choose_arima.py</code></td><td>Training-only design choices</td></tr>
 <tr><td><code>run_validation.py</code>, <code>run_intervals.py</code>, <code>run_test.py</code>, <code>run_diagnostics.py</code></td><td>The four analysis stages</td></tr>
-<tr><td><code>docs/contract/EVALUATION_CONTRACT.md</code></td><td>The frozen evaluation contract and Amendment 1</td></tr>
-<tr><td><code>docs/audit/</code></td><td>Both Card 7.7 audits</td></tr>
+<tr><td><code>regenerate_test_tables.py</code></td><td>Every test table from the saved test forecasts (no forecasting)</td></tr>
+<tr><td><code>posthoc/run_posthoc.py</code></td><td>The fixed list of post-test diagnostics, each with an asserted control</td></tr>
+<tr><td><code>paper_figures.py</code></td><td>The three paper-width figures (5.5 in, PDF + 300 dpi PNG) in <code>figures/paper/</code></td></tr>
+<tr><td><code>docs/CLAIMS.md</code></td><td>The authoritative claim set: draft the paper from it</td></tr>
+<tr><td><code>docs/contract/EVALUATION_CONTRACT.md</code></td><td>The frozen evaluation contract, Amendment 1 (intervals) and Amendment 2 (holdout)</td></tr>
+<tr><td><code>docs/audit/</code></td><td>Both Card 7.7 audits and the multi-agent audit (<code>multi/</code>, final report <code>FINAL_AUDIT_REPORT.md</code>)</td></tr>
 <tr><td><code>docs/PLAN.md</code>, <code>docs/SCOPE_REVIEW.md</code></td><td>The running plan and the course-requirement review</td></tr>
 <tr><td><code>results/</code></td><td>Every forecast table and score (committed)</td></tr>
 </tbody></table>
-<pre>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m natgas.fetch
+<pre>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.lock
+tar -xzf data/raw_snapshot_2026-11-30.tar.gz -C data      # the exact raw files (data/MANIFEST.csv has their SHA-256)
 .venv/bin/python -W ignore -m pytest -q tests
 .venv/bin/python -W ignore choose_window.py &amp;&amp; .venv/bin/python -W ignore choose_arima.py
 .venv/bin/python -W ignore run_validation.py &amp;&amp; .venv/bin/python -W ignore run_intervals.py
 .venv/bin/python -W ignore run_test.py --dry-run          # the test itself has been opened; --open refuses now
-.venv/bin/python -W ignore run_diagnostics.py &amp;&amp; .venv/bin/python -W ignore make_figures.py</pre>
-<p>Raw data are re-downloaded by the fetch step. EIA's history is the latest vintage, so a later fetch can differ slightly where EIA has revised a week.</p>
+.venv/bin/python -W ignore regenerate_test_tables.py   # must print "identical" six times
+.venv/bin/python -W ignore run_diagnostics.py &amp;&amp; .venv/bin/python -W ignore make_figures.py
+.venv/bin/python -W ignore posthoc/run_posthoc.py &amp;&amp; .venv/bin/python -W ignore paper_figures.py</pre>
+<p>The snapshot reproduces the committed results exactly. A fresh <code>python -m natgas.fetch</code> returns the latest vintage, which adds weeks and any EIA revisions, so it will not match the manifest.</p>
 </section>
 
 <section>

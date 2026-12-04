@@ -15,6 +15,10 @@ import pandas as pd
 WINDOW = 104
 MIN_CASES = 52
 GAMMAS = (0.005, 0.01, 0.05)
+# Post-test (2026-12-01): season-conditional pools hold ~22 withdrawal and ~30 injection weeks a year, so the pool is the
+# 52 most recent same-season scores, with at least 26.
+MONDRIAN_WINDOW = 52
+MONDRIAN_MIN_CASES = 26
 
 
 def conformal_quantile(scores: np.ndarray, alpha: float) -> tuple[float, bool]:
@@ -28,15 +32,18 @@ def conformal_quantile(scores: np.ndarray, alpha: float) -> tuple[float, bool]:
     return float(ordered[min(rank, n) - 1]), rank > n
 
 
-def _pools(cases: pd.DataFrame):
-    """For each row to issue (in origin order), the scores available at its origin: the WINDOW most recent reported targets."""
+def _pools(cases: pd.DataFrame, group: str | None = None, window: int = WINDOW):
+    """For each row to issue (in origin order), the scores available at its origin: the `window` most recent reported
+    targets, restricted to targets in the row's own `group` when one is given."""
     c = cases.sort_values("target")
     targets = c["target"].to_numpy()
     scores = (c["actual"] - c["forecast"]).abs().to_numpy()
+    groups = None if group is None else c[group].to_numpy()
     issue = cases[~cases["warmup"]].sort_values(["last_week", "target"])
     for idx, row in issue.iterrows():
         k = np.searchsorted(targets, np.datetime64(row["last_week"]), side="right")
-        yield idx, row, scores[max(0, k - WINDOW):k]
+        pool = scores[:k] if groups is None else scores[:k][groups[:k] == row[group]]
+        yield idx, row, pool[max(0, len(pool) - window):]
 
 
 def _record(row, q: float, capped: bool, n: int, alpha_used: float) -> dict:
@@ -45,10 +52,20 @@ def _record(row, q: float, capped: bool, n: int, alpha_used: float) -> dict:
 
 
 def split_conformal(cases: pd.DataFrame, level: float) -> pd.DataFrame:
+    return _split(_pools(cases), level, MIN_CASES)
+
+
+def mondrian_conformal(cases: pd.DataFrame, level: float, group: str) -> pd.DataFrame:
+    """Post-test: split conformal calibrated within each value of `group` (e.g. season), so coverage holds per group rather
+    than only on average."""
+    return _split(_pools(cases, group, MONDRIAN_WINDOW), level, MONDRIAN_MIN_CASES)
+
+
+def _split(pools, level: float, min_cases: int) -> pd.DataFrame:
     alpha = 1 - level
     out = {}
-    for idx, row, pool in _pools(cases):
-        if len(pool) < MIN_CASES:
+    for idx, row, pool in pools:
+        if len(pool) < min_cases:
             out[idx] = {"lo": np.nan, "hi": np.nan, "half_width": np.nan, "capped": False, "n_cal": len(pool), "alpha_used": alpha}
             continue
         q, capped = conformal_quantile(pool, alpha)

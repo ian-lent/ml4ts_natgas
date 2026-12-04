@@ -58,6 +58,9 @@ def load_storage() -> pd.DataFrame:
     s = pd.DataFrame({name: _eia(code) for code, name in REGIONS.items()})
     if not (s.index.to_series().diff().dropna() == pd.Timedelta(days=7)).all():
         raise ValueError("EIA weeks are not consecutive Fridays")
+    reported = s[["l48", "east", "midwest", "south_central", "mountain"]]
+    if reported.isna().any().any():
+        raise ValueError(f"missing EIA stocks: {reported[reported.isna().any(axis=1)].index[:5].tolist()}")
     s["pacific_implied"] = s["pacific"].isna()
     s.loc[s["pacific_implied"], "pacific"] = s["l48"] - s[["east", "midwest", "south_central", "mountain"]].sum(axis=1)
     for col in ["l48", *SUB]:

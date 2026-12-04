@@ -268,6 +268,12 @@ def tokens() -> dict:
     cs = cs[cs["level"] == 0.8].groupby(["period", "method", "season", "h"])["coverage"].agg(lambda x: f"{x.min():.2f}–{x.max():.2f}").unstack("h").reset_index()
     cs.columns = ["Period", "Method", "Season", "h = 1", "h = 2", "h = 4"]
     t["table_cov_season"] = table(cs, "small")
+    mo = ph("mondrian_by_season")
+    mo = mo[mo["level"] == 0.8].groupby(["period", "method", "season", "h"]).agg(
+        coverage=("coverage", lambda x: f"{x.min():.2f}–{x.max():.2f}"), width=("width", lambda x: f"{x.min():.0f}–{x.max():.0f}"))
+    mo = mo.unstack("h")
+    mo.columns = [f"{'Coverage' if c == 'coverage' else 'Width'}, h = {h}" for c, h in mo.columns]
+    t["table_mondrian"] = table(mo.reset_index().rename(columns={"period": "Period", "method": "Method", "season": "Season"}), "small")
     audit = os.path.join(HERE, "audit_section.html")
     t["audit_section"] = open(audit).read() if os.path.exists(audit) else "<p class='pending'>The final audit is still running.</p>"
     return t
@@ -285,6 +291,8 @@ def main() -> None:
     for f in ("fig1_series.png", "fig2_validation_mae.png", "fig3_tvp_hdd_path.png", "fig4_interval_coverage.png",
               "fig5_stress_forecasts.png", "fig6_error_diagnostics.png"):
         shutil.copy(os.path.join("figures", f), os.path.join(HERE, "fig", f))
+    for f in ("p1_information_timeline.png", "p2_information_ladder.png", "p3_coverage_by_season.png"):
+        shutil.copy(os.path.join("figures", "paper", f), os.path.join(HERE, "fig", f))
     out = os.path.join(HERE, "guide.html")
     with open(out, "w") as f:
         f.write(render(tokens()))

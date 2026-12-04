@@ -62,7 +62,7 @@ Status column:
 |---|---|---|---|---|---|---|---|
 | S-01 | HIGH | Feature availability | The h = 1 primary assumes D+1 NOAA posting; the evidence says D+2 | 3 file snapshots (SYNTHESIS §2.2); `posthoc/out/lag2_inference.csv` | Report lag 1 and lag 2; Amendment 2 lag-2 holdout rows; log posting | Saved lag-2 rows only | **Fixed** (CLAIMS, guide, Amendment 2); posting logging begins now |
 | S-02 | HIGH | Baselines / attribution | No nonlinear + error-correction comparator; drift not identified | `posthoc/out/ablation.csv`: 14.13 vs 13.26 (p = 0.087); intercept-only 13.47 | Name the comparator; post-test ablation table; drop the "state-space approach" framing; holdout comparators | Post-test + prospective | **Fixed** (reported); holdout will test |
-| S-03 | HIGH | Intervals | Calibration only marginal; winter under-coverage | `posthoc/out/coverage_by_season.csv` | Seasonal table; "marginal" wording | Saved only | **Fixed** (wording, tables) |
+| S-03 | HIGH | Intervals | Calibration only marginal; winter under-coverage | `posthoc/out/coverage_by_season.csv` | Seasonal table; "marginal" wording | Saved only | **Fixed** (wording, tables); remedy added post-test (addendum) |
 | S-04 | HIGH | Compliance | No paper, template, references or video | Agent 8 search | Write the paper | — | **Open (student)** |
 | S-05 | HIGH | Reproducibility | No remote; no regeneration command; scratch-only evidence | git; README | `regenerate_test_tables.py`, `posthoc/`, data snapshot + manifest, lock file, README | — | **Fixed**, except the remote (**open, student**) |
 | S-06 | HIGH | Compliance | AI disclosure is a draft; no feedback record | `docs/AI_DISCLOSURE.md` | Four-part disclosure; student checks and feedback | — | **Partly**: draft done, student parts open |
@@ -77,14 +77,14 @@ Status column:
 | S-15 | MED | Unsupported claim | Consensus accuracy figure without a source | `agent6_citations.md` | Remove | — | **Fixed** |
 | S-16 | MED | Novelty | "Novel" labels on textbook methods | `agent6`, `agent7` | Label explained; contribution = evaluation design | — | **Fixed** (guide, CLAIMS) |
 | S-17 | MED | Stale source text | PLAN definitions and labels | PLAN | Banner + corrections | — | **Fixed** |
-| S-18 | MED | Figures | Not legible at 5.5 in; baked-in titles; stale labels | `agent8` §2 | Re-render for the paper | Figures only | **Partly**: titles and labels fixed; 5.5 in paper versions **open** (paper stage) |
-| S-19 | LOW | DM spec | Hybrid kernel; short lag; Holm family | `dm_bandwidth.csv` | Describe exactly; sensitivity column | — | **Fixed** (sensitivity committed); paper wording open |
-| S-20 | LOW | TVP likelihood | Approximate diffuse burn-in | `agent3` | Wording | — | Open (paper wording) |
+| S-18 | MED | Figures | Not legible at 5.5 in; baked-in titles; stale labels | `agent8` §2 | Re-render for the paper | Figures only | **Fixed** (addendum: `paper_figures.py`) |
+| S-19 | LOW | DM spec | Hybrid kernel; short lag; Holm family | `dm_bandwidth.csv` | Describe exactly; sensitivity column | — | **Fixed** (wording in CLAIMS and guide §7.3, addendum) |
+| S-20 | LOW | TVP likelihood | Approximate diffuse burn-in | `agent3` | Wording | — | **Fixed** (addendum) |
 | S-21 | LOW | ACI | Grid-bound γ; "equal" mis-stated | `agent5` | Wording | — | **Fixed** |
 | S-22 | LOW | Benchmark | `avg5` approximates EIA's interpolated average | `agent6` (0.4–0.6 Bcf) | "Approximation" | — | **Fixed** (CLAIMS) |
 | S-23 | LOW | Timing facts | 9:00 a.m. Central; Friday 10:30; pre-2025 rule | `agent6`, `agent2` | Wording | — | **Fixed** (CLAIMS) |
 | S-24 | LOW | Contract metric | Skill vs `ols`+`normal` never computed | — | Compute | Saved | **Fixed** (`skill_vs_climreg.csv`) |
-| S-25 | LOW | Guards | No NaN guard on `l48`; missing weather days silently zero | `agent3` L1 | Asserts | Tooling | **Open** (low; disclosed) |
+| S-25 | LOW | Guards | No NaN guard on `l48`; missing weather days silently zero | `agent3` L1 | Asserts | Tooling | **Fixed** (addendum) |
 | S-26 | LOW | h ≥ 2 wording | Non-rejection stated as parity | `test_bootstrap.csv` | "Not distinguishable" | — | **Fixed** |
 | S-27 | LOW | Weather vintage | CPC revision concern | Synthesis check: 0 revisions | One-line statement | — | Resolved |
 | S-28 | LOW | Contract adherence | §5.5 condition met but claim withdrawn | contract | State the deviation | — | **Fixed** (CLAIMS, guide) |
@@ -139,7 +139,7 @@ Status column:
 8. **Paper. OPEN (student).**
 9. Reproducibility package. Done, except the **remote (student)**.
 10. **AI disclosure: student parts open.**
-11. Figures: titles and labels done; **5.5 in paper renders open.**
+11. Figures: titles and labels done; 5.5 in paper renders done (addendum).
 12. PLAN cleaned. Done.
 
 **Rerun experiments (without touching the test):**
@@ -149,14 +149,14 @@ Status column:
   `issue-amend2` each release day and commit before the next release. The next release is 2026-12-03.
 
 **Should fix:**
-- DM description in the paper.
-- "Approximate-diffuse likelihood" wording.
-- NaN asserts (S-25).
+- DM description in the paper. Done (addendum).
+- "Approximate-diffuse likelihood" wording. Done (addendum).
+- NaN asserts (S-25). Done (addendum).
 
 **Optional:**
 - First-print or implied-flow target (needs EIA's revisions file).
 - EIA-exact five-year average.
-- Mondrian conformal (validation only).
+- Mondrian conformal. Done as a post-test item (addendum).
 - TOST or a model confidence set.
 - A cited consensus sample.
 
@@ -217,3 +217,20 @@ Status column:
 The experimental work has no unresolved CRITICAL or HIGH methodological issue after the corrections. Once the paper is
 written from `docs/CLAIMS.md` and these items are supplied, the expected status is **READY WITH MINOR REVISIONS**, pending a
 compliance re-check of the actual PDF: page count, link, figure legibility and section completeness.
+
+---
+
+## Addendum (2026-12-01, after this report): the remaining non-student items
+
+| Item | Fix | Evidence |
+|---|---|---|
+| S-25 | `load_storage` raises on a missing reported stock; `realized_weekly` raises on a missing weather day; `scores` raises on a missing error. New test `test_training_week_with_a_missing_weather_day_raises`. | 17 tests pass |
+| S-03 remedy (optional item) | Season-conditional (Mondrian) split conformal, `natgas/intervals.py: mondrian_conformal`, post-test item `posthoc/out/mondrian_by_season.csv` with the split-conformal control asserted. 80 % coverage per season: test 0.75–0.85, validation 0.78–0.84. | Unit test `test_mondrian_calibrates_each_group_on_its_own_scores` |
+| S-18 | `paper_figures.py`: information timeline (both lags), information ladder (with the lag-2 point), coverage by season; 5.5 in, text ≥ 7 pt, PDF + 300 dpi PNG in `figures/paper/`. | Guide Figures 17–19 |
+| S-19, S-20 | Exact DM description (hybrid kernel, bandwidth range, Holm family, Giacomini–White reading) and "approximate-diffuse likelihood" in `docs/CLAIMS.md` and guide §5.5 / §7.3. | `posthoc/out/dm_bandwidth.csv` |
+
+**Re-verification of the addendum.** `regenerate_test_tables.py` prints "identical" for all six test tables; every
+earlier `posthoc/out/` file regenerated byte-identically (the guards change nothing on complete data); the frozen
+prospective issue keeps its SHA-256. **Still open:** every student item in §H, plus the optional first-print target,
+EIA-exact five-year average and TOST / model confidence set. The readiness decision is unchanged: **NOT READY** until the
+paper exists.

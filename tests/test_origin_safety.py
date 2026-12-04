@@ -6,7 +6,7 @@ from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from natgas.backtest import SealedTestError, run
 from natgas.data import OFFICIAL_RELEASES, load_storage, load_weather, release_date
-from natgas.info import Climatology, target_weather
+from natgas.info import Climatology, realized_weekly, target_weather
 from natgas.models import OLSAR1, TVP, same_date_history
 
 ORIGIN, TARGET = pd.Timestamp("2022-01-13"), pd.Timestamp("2022-01-14")
@@ -29,6 +29,12 @@ def test_observed_plus_normal_ignores_weather_after_cutoff(raw):
 def test_two_day_lag_observes_one_day_fewer(raw):
     _, w = raw
     assert target_weather(w, Climatology(w), ORIGIN, TARGET, "observed_plus_normal", lag_days=2)["days_observed"] == 5
+
+
+def test_training_week_with_a_missing_weather_day_raises(raw):
+    _, w = raw
+    with pytest.raises(ValueError, match="weather missing"):
+        realized_weekly(w.drop(pd.Timestamp("2022-01-12")), pd.DatetimeIndex([TARGET]))
 
 
 def test_oracle_does_use_the_target_week(raw):

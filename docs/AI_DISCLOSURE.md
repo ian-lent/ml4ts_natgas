@@ -29,8 +29,9 @@ The student is responsible for every submitted statement, citation, result and l
 ## 3. How generated code and claims were verified
 
 **Recorded in the repository** (automated, AI-run):
-- **Tests:** 15 automated tests, covering perturbation tests for leakage, the test seal, the release calendar, the five-year
-  average, conformal intervals, and the prospective issue against the backtest.
+- **Tests:** 17 automated tests, covering perturbation tests for leakage, the test seal, the release calendar, the five-year
+  average, conformal intervals (including season-conditional pools), the missing-weather guard, and the prospective issue
+  against the backtest.
 - **Independent re-derivations:** three independent AI audits rebuilt the saved forecasts from the raw data with their own
   code and reproduced them (largest difference about 1e-13).
 - **Regeneration:** `regenerate_test_tables.py` regenerates every test table byte-identically from the saved forecasts.
@@ -79,6 +80,11 @@ Each of these was an error or overclaim in AI-generated work, found by review an
   audit (`docs/audit/multi/REVERIFY.md`) checked them, and its remaining items were then fixed.
 - The synthesis also corrected the sub-agents. For example, one auditor claimed the selection would change at every
   horizon; it changes only at h = 1.
+
+**Follow-up after the final audit report** (2026-12-01): missing-data guards added (S-25); season-conditional conformal
+intervals added as a post-test remedy for winter under-coverage; paper-width figures; exact DM and likelihood wording
+(S-19, S-20). The bandwidth wording first drafted for the claim set understated the §5.5 test p-value range (written
+"about 0.01"; the committed file gives 0.0003–0.016) and was corrected before commit.
 
 **This draft itself** was written by AI from the repository record. STUDENT: verify each item above against the cited
 audit files before submitting.

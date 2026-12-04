@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from natgas.intervals import aci, conformal_quantile, split_conformal
+from natgas.intervals import aci, conformal_quantile, mondrian_conformal, split_conformal
 
 
 def _cases(errors, h=1, warmup=0):
@@ -54,3 +54,13 @@ def test_too_few_cases_gives_no_interval():
     c = _cases(np.ones(60), warmup=10)
     out = split_conformal(c, 0.8)
     assert out["lo"].isna().iloc[0] and out["n_cal"].iloc[0] < 52
+
+
+def test_mondrian_calibrates_each_group_on_its_own_scores():
+    """Winter errors 10x summer errors: each group's interval comes from its own group's scores only."""
+    c = _cases(np.ones(300), warmup=150)
+    c["season"] = np.where(c["target"].dt.month.isin((11, 12, 1, 2, 3)), "withdrawal", "injection")
+    c.loc[c["season"] == "withdrawal", "actual"] = 10.0
+    iv = mondrian_conformal(c, 0.8, "season").join(c["season"])
+    assert (iv.loc[iv["season"] == "injection", "half_width"] == 1.0).all()
+    assert (iv.loc[iv["season"] == "withdrawal", "half_width"] == 10.0).all()

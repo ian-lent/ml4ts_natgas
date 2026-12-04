@@ -18,6 +18,9 @@ fixed and complete: every item is written to posthoc/out/ whatever it shows.
   drop_2021_06_11     validation tvp_nl vs ols_ar1 (h = 1) with the reclassification week removed
   block_length        8-week block bootstrap sensitivity: block lengths 1..26 for tvp_nl vs ols_ar1, h = 1, test
   summary_stats       variance explained at h = 1, validation power, loss-difference SD and holdout sample size
+  mondrian_by_season  ADDED 2026-12-01 after the final audit (its optional item): split conformal calibrated within season
+                      (the 52 most recent same-season scores, at least 26), coverage and width by season vs plain split
+                      conformal, validation and test
 
 Run from the repository root:  .venv/bin/python -W ignore posthoc/run_posthoc.py
 Every item first reproduces a saved control (asserted with check() or assert_control()) before computing anything new.
@@ -36,7 +39,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from natgas.backtest import Forecaster, dm_test, holm, run  # noqa: E402
 from natgas.data import load_storage, load_weather  # noqa: E402
-from natgas.intervals import split_conformal  # noqa: E402
+from natgas.intervals import mondrian_conformal, split_conformal  # noqa: E402
 from natgas.models import OLSAR1, OLSNLAR1, TVPNL, TVPNLInt, kalman  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "out")
@@ -209,6 +212,32 @@ def coverage_by_season(storage) -> pd.DataFrame:
                             rows.append({"period": period, "model": model, "h": h, "level": level, "method": meth, "season": s_,
                                          "n": int(sel.sum()), "coverage": float(hit[sel].mean())})
     return write(pd.DataFrame(rows), "coverage_by_season")
+
+
+def mondrian_by_season() -> pd.DataFrame:
+    val, test, warm = saved("validation_forecasts.csv"), saved("test_forecasts.csv"), saved("warmup_forecasts.csv")
+    ref_val, ref_test = (pd.read_csv(os.path.join("results", f)) for f in ("validation_intervals.csv", "test_intervals.csv"))
+    rows = []
+    for period, fc, calib, ref in (("validation", val, warm, ref_val), ("test", test, val, ref_test)):
+        for model in WEATHER_MODELS:
+            for h in (1, 2, 4):
+                for level in (0.8, 0.95):
+                    pick = lambda f: f[(f["model"] == model) & (f["info"] == INFO) & (f["h"] == h)]
+                    seq = pd.concat([pick(calib).assign(warmup=True), pick(fc).assign(warmup=False)], ignore_index=True)
+                    seq["season"] = season(seq["target"])
+                    issue = seq[~seq["warmup"]][["target", "actual", "season"]]
+                    methods = {"split_conformal": issue.join(split_conformal(seq, level)[["lo", "hi"]]),
+                               "mondrian_season": issue.join(mondrian_conformal(seq, level, "season")[["lo", "hi"]])}
+                    hit = {m: (r["actual"] >= r["lo"]) & (r["actual"] <= r["hi"]) for m, r in methods.items()}
+                    overall = ref[(ref["model"] == model) & (ref["h"] == h) & (ref["level"] == level) & (ref["method"] == "split_conformal")]["coverage"].item()
+                    check(np.isclose(hit["split_conformal"].mean(), overall), f"mondrian control {period} {model} h={h} {level}")
+                    for meth, r in methods.items():
+                        for s_ in ("injection", "withdrawal", "all"):
+                            sel = (r["season"] == s_) if s_ != "all" else np.ones(len(r), dtype=bool)
+                            rows.append({"period": period, "model": model, "h": h, "level": level, "method": meth, "season": s_,
+                                         "n": int(sel.sum()), "missing": int(r.loc[sel, "lo"].isna().sum()),
+                                         "coverage": float(hit[meth][sel].mean()), "width": float((r.loc[sel, "hi"] - r.loc[sel, "lo"]).mean())})
+    return write(pd.DataFrame(rows), "mondrian_by_season")
 
 
 def check(ok: bool, label: str) -> None:
@@ -402,6 +431,7 @@ if __name__ == "__main__":
                      ("stress_full", stress_full), ("boot_vs_avg5", boot_vs_avg5), ("block_length", block_length),
                      ("skill_vs_climreg", skill_vs_climreg), ("dm_bandwidth", dm_bandwidth), ("drop_2021_06_11", drop_2021_06_11),
                      ("summary_stats", summary_stats), ("coverage_by_season", lambda: coverage_by_season(storage)),
-                     ("refit_2026", lambda: refit_2026(storage, weather)), ("ablation", lambda: ablation(storage, weather))):
+                     ("refit_2026", lambda: refit_2026(storage, weather)), ("ablation", lambda: ablation(storage, weather)),
+                     ("mondrian_by_season", mondrian_by_season)):
         print(f"== {name}")
         print(fn().round(4).to_string(index=False)[:3000])
