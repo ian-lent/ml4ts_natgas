@@ -35,7 +35,7 @@ docs/PLAN.md §5c–§5f and the contract (docs/contract/EVALUATION_CONTRACT.md)
   - warm-up: same pattern for 2018.
   - That is 4 of 627 cases per period. It applies equally to all weather models and ARIMA, and not to the avg5/snaive/persistence baselines. PLAN §5e discloses it.
 - **Contract hygiene is good.**
-  - The test was opened once with pre-committed statistics (`run_test.py`, commit 68a8bf8).
+  - The test was opened once with pre-committed statistics (`run_test.py`, commit 75f2c6b).
   - Selection is validation-only.
   - The h = 1 novel model was designed after seeing validation (contract §8 discloses this).
   - The test's larger effect (−3.15 vs −1.44 Bcf) shows no sign of a winner's curse from that selection.

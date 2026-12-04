@@ -181,7 +181,7 @@ Full report: [docs/audit/audit_7.7_preliminary.md](audit/audit_7.7_preliminary.m
 
 **Is new data needed?** The test period (2024-01-05 → 2026-11-20) has had no forecast or error computed. It can be opened once for the re-frozen specification, with this exposure disclosed. Any claim that a novel model beats the corrected baselines should also be checked on reports released after 2026-11-20. Those weeks are untouched and accrue weekly.
 
-## 5c. Post-freeze validation run under the contract (DONE, 2026-11-30, after commit 90531dd)
+## 5c. Post-freeze validation run under the contract (DONE, 2026-11-30, after commit ebc1180)
 
 `run_validation.py`; outputs in `results/validation_*.csv`; figures regenerated. Validation years only; the test is still
 sealed. MAE in Bcf, 209 target weeks per horizon, weather models under `observed_plus_normal`. The MASE scale (training
@@ -220,7 +220,7 @@ seasonal-naive MAE) is 40.58 Bcf.
 3. Start the prospective holdout (forecasts committed before each Thursday release).
 4. Open the test once.
 
-## 5d. Conformal intervals (DONE, 2026-11-30, under contract §4 and Amendment 1, committed f666dba before any interval result)
+## 5d. Conformal intervals (DONE, 2026-11-30, under contract §4 and Amendment 1, committed d9dc770 before any interval result)
 
 `natgas/intervals.py` (5 tests), `run_intervals.py`, `results/validation_interval*.csv`, `results/validation_aci_gamma.csv`, Figure 4.
 - **Calibration pool.** Up to the 104 most recent reported cases of the same model and horizon, seeded by a warm-up rolling backtest on targets in 2018–2019 (`results/warmup_forecasts.csv`). The warm-up needed CPC weather from 2007, which was fetched; it changes no validation input.
@@ -244,7 +244,7 @@ seasonal-naive MAE) is 40.58 Bcf.
 
 ## 5e. Final test, opened once (DONE, 2026-11-30)
 
-The test was opened with `run_test.py --open`, whose statistics were committed before it ran (68a8bf8). Targets run from 2024-01-05 to 2026-11-20: 151 weeks per horizon. Full output is in `results/test_*.csv` and `results/test_run_log.txt`. The contract is unchanged.
+The test was opened with `run_test.py --open`, whose statistics were committed before it ran (75f2c6b). Targets run from 2024-01-05 to 2026-11-20: 151 weeks per horizon. Full output is in `results/test_*.csv` and `results/test_run_log.txt`. The contract is unchanged.
 
 **Table 4. Test MAE (Bcf).** Weather models use `observed_plus_normal`.
 

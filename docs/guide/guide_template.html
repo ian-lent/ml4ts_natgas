@@ -610,7 +610,7 @@ EOF</pre>Expected: 6 observed days, HDD {{ex_hdd_used}}, and a forecast of {{han
 <tbody>
 <tr><td>1</td><td>Tests pass</td><td><code>.venv/bin/python -W ignore -m pytest -q tests</code></td><td>{{n_tests}} passed</td></tr>
 <tr><td>2</td><td>Contract frozen before results</td><td><code>git log --format='%h %ad %s' --date=iso</code></td><td>Freeze → validation → Amendment 1 → intervals → test script → test results, in that order (Table 10)</td></tr>
-<tr><td>3</td><td>The test script did not change between commit and run</td><td><code>git diff 68a8bf8 HEAD -- run_test.py</code></td><td>No difference</td></tr>
+<tr><td>3</td><td>The test script did not change between commit and run</td><td><code>git diff 75f2c6b HEAD -- run_test.py</code></td><td>No difference</td></tr>
 <tr><td>4</td><td>Recompute a headline number from the saved forecasts</td><td><code>python -c "import pandas as p; f=p.read_csv('results/test_forecasts.csv'); x=f[(f.model=='tvp_nl')&amp;(f['info']=='observed_plus_normal')&amp;(f.h==1)]; print(len(x), x.error.abs().mean())"</code></td><td>151, {{t_tvp_nl_1}}</td></tr>
 <tr><td>5</td><td>Equal cases</td><td>Count rows per (model, info, h) in each forecast file</td><td>209 (validation) and 151 (test) everywhere</td></tr>
 <tr><td>6</td><td>One forecast by hand</td><td>The §6 snippet</td><td>{{hand_sum}}</td></tr>

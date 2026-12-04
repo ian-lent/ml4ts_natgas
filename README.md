@@ -5,7 +5,8 @@ Forecasting the weekly EIA Lower-48 natural gas storage change from public data,
 - [docs/PLAN.md](docs/PLAN.md): the plan and every result so far, with status labels.
 - [docs/contract/EVALUATION_CONTRACT.md](docs/contract/EVALUATION_CONTRACT.md): the frozen evaluation contract (Card 7.1).
 - [docs/audit/](docs/audit/): both Card 7.7 audits and the 8-agent audit (`multi/SYNTHESIS.md`).
-- [docs/prompt_cards/](docs/prompt_cards/): the course prompt cards.
+- `docs/prompt_cards/`: the course prompt cards, kept locally and not published (course material).
+- [docs/COMMIT_MAP.md](docs/COMMIT_MAP.md): old → new commit hashes after the 2026-12-04 history rewrite.
 
 ## Reproduce (Python 3.12.2; direct dependencies in requirements.txt, full environment in requirements.lock)
 
@@ -34,7 +35,7 @@ from, and `data/MANIFEST.csv` their SHA-256. A fresh fetch returns the latest vi
 so it will not match the manifest; use the snapshot to reproduce the committed results exactly.
 `data/fetch_log.csv` records when each file was fetched and its HTTP Last-Modified time.
 
-**Test seal.** The final test (targets from 2024-01-05) was opened once with `run_test.py --open` (commit 68a8bf8), which
+**Test seal.** The final test (targets from 2024-01-05) was opened once with `run_test.py --open` (commit 75f2c6b), which
 now refuses to run again. `regenerate_test_tables.py` reproduces every test table from the saved forecasts without
 forecasting.
 

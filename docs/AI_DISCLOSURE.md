@@ -16,7 +16,7 @@ The student is responsible for every submitted statement, citation, result and l
 
 ## 2. Tasks AI was used for
 
-- **Locating and extracting material:** the course materials and the 23 ML4TS prompt cards (`docs/prompt_cards/`).
+- **Locating and extracting material:** the course materials and the 23 ML4TS prompt cards (`docs/prompt_cards/`, kept locally and not in the public repository).
 - **Code:** all of it, covering data loaders, release calendar, climatology, models, backtest, intervals, tests, the
   prospective holdout and the figures.
 - **Documents:** the evaluation contract and its amendments; the plan (`docs/PLAN.md`); the scope review; the claim set
@@ -54,8 +54,8 @@ Record (fill the last two columns yourself; commands are in guide §16):
 | # | Check | Expected | Date | Result |
 |---|---|---|---|---|
 | 1 | Tests pass | 17 passed | 2026-12-04 | passed (run by the author) |
-| 2 | Commit order | freeze `90531dd` → validation `d5aae7f` → Amendment 1 `f666dba` → intervals `39c391a` → test script `68a8bf8` → test results `a111847` (local clock) | 2026-12-04 | passed (run by the author) |
-| 3 | Test script unchanged since its run | `git diff 68a8bf8 HEAD -- run_test.py` prints nothing | 2026-12-04 | passed (run by the author) |
+| 2 | Commit order | freeze `ebc1180` → validation `46df471` → Amendment 1 `d9dc770` → intervals `0a52aa8` → test script `75f2c6b` → test results `d28bdc8` (local clock) | 2026-12-04 | passed (run by the author) |
+| 3 | Test script unchanged since its run | `git diff 75f2c6b HEAD -- run_test.py` prints nothing | 2026-12-04 | passed (run by the author) |
 | 4 | Headline MAE from saved forecasts | 151 rows, 13.26 | 2026-12-04 | passed (run by the author) |
 | 5 | Equal cases | 209 (validation), 151 (test) for every (model, info, h) | 2026-12-04 | passed (run by the author) |
 | 6 | One forecast by hand (guide §6) | 6 days observed, HDD 262.1, −241.687 | 2026-12-04 | passed (run by the author) |
@@ -64,7 +64,7 @@ Record (fill the last two columns yourself; commands are in guide §16):
 | 9 | Window chosen on training only | Fri..Thu best (RMSE 20.165); `git status` clean after rerun | 2026-12-04 | passed (run by the author) |
 | 10 | DM test, h = 1, `ols_ar1` vs `tvp_nl` | statistic 3.79, p = 0.00022 | 2026-12-04 | passed (run by the author) |
 | 11 | Split-conformal 80% coverage (test) | 0.76–0.83 | 2026-12-04 | passed (run by the author) |
-| 12 | Prospective issue untouched | `02e382e` before 2026-12-03 10:30 ET; `tests/test_prospective.py` 3 passed | 2026-12-04 | passed (run by the author) |
+| 12 | Prospective issue untouched | `0506ee1` before 2026-12-03 10:30 ET; `tests/test_prospective.py` 3 passed | 2026-12-04 | passed (run by the author) |
 | 13 | Rebuild the guide | same numbers as checks 4, 10, 11 | 2026-12-04 | passed (run by the author) |
 | 14 | EIA and NOAA source definitions | Friday 9:00 a.m. Central stocks; gas-home-weighted HDD | | |
 | 15 | Read every cited reference (30 in `paper/refs.bib`) | each read | | |

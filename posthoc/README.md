@@ -1,7 +1,7 @@
 # Post-test diagnostics (exploratory; not contract results)
 
 Requested by the 2026-12-01 multi-agent audit (`docs/audit/multi/SYNTHESIS.md`, plan item 2.1). The final test was opened
-once (`run_test.py`, commit 68a8bf8). Nothing here changes a contract result.
+once (`run_test.py`, commit 75f2c6b). Nothing here changes a contract result.
 
 The list of diagnostics was fixed before any of them was run and is complete: every item is written to `out/` whatever it
 shows, so none can be reported selectively. Each item first reproduces a saved control, asserted in code, before computing

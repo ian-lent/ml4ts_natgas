@@ -1,6 +1,6 @@
 """POST-TEST, exploratory diagnostics requested by the 2026-12-01 multi-agent audit (docs/audit/multi/SYNTHESIS.md, plan 2.1).
 
-None of these is a contract result. The final test was opened once (run_test.py, 68a8bf8); everything here either reads the
+None of these is a contract result. The final test was opened once (run_test.py, 75f2c6b); everything here either reads the
 saved forecast tables or re-runs the frozen protocol's own code for models that were never candidates. The list below is
 fixed and complete: every item is written to posthoc/out/ whatever it shows.
 

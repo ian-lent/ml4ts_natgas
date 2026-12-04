@@ -7,9 +7,9 @@ the paper is reported as not met, not as passed.
 **Process.**
 1. Eight independent auditors (`agent1`…`agent8_*.md`).
 2. An adversarial synthesis that re-derived disputed evidence and resolved disagreements (`SYNTHESIS.md`).
-3. Implementation of the must-fix items, in commits `d71a931`, `7dbc948`, `450ba38` and `7b243e3`.
+3. Implementation of the must-fix items, in commits `5aa5df5`, `c53920f`, `3100e01` and `4503f8c`.
 4. An independent re-verification (`REVERIFY.md`).
-5. Closure of the re-verification gaps (`7b243e3`).
+5. Closure of the re-verification gaps (`4503f8c`).
 
 **Rules followed throughout.** No original result was overwritten. The final test was never re-run: test tables regenerate
 byte-identically from the saved forecasts.
@@ -90,9 +90,9 @@ Status column:
 | S-28 | LOW | Contract adherence | §5.5 condition met but claim withdrawn | contract | State the deviation | — | **Fixed** (CLAIMS, guide) |
 
 **New problems introduced by the corrections, found by re-verification:**
-- **N1 (MEDIUM).** The guide's prospective table showed the amendment rows. **Fixed** in `7b243e3`.
+- **N1 (MEDIUM).** The guide's prospective table showed the amendment rows. **Fixed** in `4503f8c`.
 - **N2–N8 (LOW).** Unbacked "every item has a control" claim, the n justification, a hard-coded test count, the README
-  order, numbers without a source, and two bootstrap intervals. **All fixed** in `7b243e3`.
+  order, numbers without a source, and two bootstrap intervals. **All fixed** in `4503f8c`.
 
 ## C. Agent-by-agent review (summary; full reports in this folder)
 
@@ -107,7 +107,7 @@ Status column:
 | 7 Adversarial | 0/2/8/3 | 72 % of the gain from standard components; seasonal coverage; NeurIPS 3/10 vs course weak-accept | "Explained by" too strong: the remaining 0.86 Bcf is not significant, but not zero (synthesis) |
 | 8 Compliance | 0/5/12/4 | Paper items absent; disclosure draft; figure legibility; page budget | None |
 | Synthesis | 0/6/12/10 | De-duplicated to 28; found 3 issues every agent missed (holdout could not run on release morning; audit's own forking paths; unstated conservative deviation) | — |
-| Re-verify | 5 verified / 11 partly | Experimental fixes hold; text fixes partial; N1 new | All closed in `7b243e3` |
+| Re-verify | 5 verified / 11 partly | Experimental fixes hold; text fixes partial; N1 new | All closed in `4503f8c` |
 
 ## D. Numerical and claim verification
 
@@ -129,7 +129,7 @@ Status column:
 ## E. Methodological correction plan (status)
 
 **Must fix before submission:**
-1. Holdout amendment. Done, `d71a931`.
+1. Holdout amendment. Done, `5aa5df5`.
 2. Lag-1 and lag-2 headlines. Done.
 3. Comparator naming and ablation. Done.
 4. Interval wording and seasonal table. Done.

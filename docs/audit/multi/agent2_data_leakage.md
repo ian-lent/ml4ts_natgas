@@ -215,13 +215,13 @@ Format: `ID | Severity | Domain | Finding | Evidence | Why it matters | Confiden
     (validation), and that `ols_ar1` and `avg5` were adopted after an auditor reported their validation MAEs.
   - The Fri..Thu window change was prompted by an audit that reported validation effects (`audit_7.7_preliminary.md` #7),
     although the choice itself rests on training data and EIA methodology.
-  - `git log` shows 10 commits; the root commit `90531dd` is the freeze itself, so the preliminary run is not in history.
+  - `git log` shows 10 commits; the root commit `ebc1180` is the freeze itself, so the preliminary run is not in history.
   - Commit order after the freeze is clean: freeze 17:20 → validation 17:22 → Amendment 1 17:26 → intervals 17:29 →
-    test script `68a8bf8` 18:10:06 → test 18:11:44 → `a111847` 18:13:54. That is local clock only.
+    test script `75f2c6b` 18:10:06 → test 18:11:44 → `d28bdc8` 18:13:54. That is local clock only.
 - Why it matters: validation MAEs and the validation DM for the novel models are optimistic. Validation "selection" of
   `tvp_nl` is partly a selection the designer already knew the answer to. The test, opened once after the freeze, carries
   the confirmatory weight, as the contract says. Test exposure was limited to summary statistics and a few 2026 storage
-  values (contract §8; prior audit #17). No test forecast existed before `a111847`.
+  values (contract §8; prior audit #17). No test forecast existed before `d28bdc8`.
 - Confidence: high (disclosed).
 - Recommended fix: in the paper, state that validation is not clean evidence for the novel models. Present the test
   (and the prospective holdout) as the evidence. Push commits to a remote for outside timestamps.

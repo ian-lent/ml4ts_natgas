@@ -1,7 +1,7 @@
 # Shared brief for the multi-agent audit (2026-12-01)
 
 ## The project
-ML4TS course project, standalone repo `/Users/ianlent/ml4ts_natgas` (git; HEAD a111847+later commits; the working tree also has
+ML4TS course project, standalone repo `/Users/ianlent/ml4ts_natgas` (git; HEAD d28bdc8+later commits; the working tree also has
 UNCOMMITTED edits to docs/PLAN.md, docs/SCOPE_REVIEW.md, natgas/models.py (docstring only), plus untracked docs/audit/audit_7.7_final.md
 and docs/guide/). Task: forecast the weekly EIA Lower-48 net change in working gas storage (`d_l48`, Bcf) at h = 1, 2, 4 report weeks,
 from EIA storage history and NOAA CPC daily degree days. Python: `/Users/ianlent/ml4ts_natgas/.venv/bin/python -W ignore`.

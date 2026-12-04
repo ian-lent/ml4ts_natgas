@@ -1,6 +1,6 @@
 """Regenerate every final-test table from the SAVED test forecasts and check it is byte-identical to the committed one.
 
-The test was opened once (run_test.py --open, commit 68a8bf8); run_test.py now refuses to forecast it again. This script
+The test was opened once (run_test.py --open, commit 75f2c6b); run_test.py now refuses to forecast it again. This script
 never forecasts: it reruns only run_test.py's phase-2 analysis on results/test_forecasts.csv and results/test_forecasts_lag2.csv,
 writes to results/regenerated/, compares, and removes the copies unless --keep is given.
     .venv/bin/python -W ignore regenerate_test_tables.py
