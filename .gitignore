@@ -6,3 +6,7 @@ results/*.parquet
 .DS_Store
 .Rhistory
 docs/prompt_cards/
+*.mp4
+~$*
+docs/video/deck/.bar_colors.json
+paper/Ian_Lent_NeurIPS-draft-paper.pdf

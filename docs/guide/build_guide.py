@@ -251,7 +251,7 @@ def tokens() -> dict:
     t["prospective_issued"] = pr["issued_at"].iloc[0][:16].replace("T", " ")
 
     ph = lambda n: pd.read_csv(os.path.join("posthoc", "out", f"{n}.csv")).drop(columns="status")
-    l2 = ph("lag2_inference").iloc[0]
+    l2 = ph("lag2_inference").set_index("period").loc["test"]
     t["lag2_tvpnl"], t["lag2_olsar1"], t["lag2_p"] = fmt(l2["tvp_nl_mae"]), fmt(l2["ols_ar1_mae"]), f"{l2['p']:.4f}"
     t["lag2_lo"], t["lag2_hi"], t["lag2_cov"] = fmt(l2["boot_lo"]), fmt(l2["boot_hi"]), fmt(l2["tvp_nl_gauss80_coverage"])
     ab = ph("ablation")
@@ -274,6 +274,18 @@ def tokens() -> dict:
     mo = mo.unstack("h")
     mo.columns = [f"{'Coverage' if c == 'coverage' else 'Width'}, h = {h}" for c, h in mo.columns]
     t["table_mondrian"] = table(mo.reset_index().rename(columns={"period": "Period", "method": "Method", "season": "Season"}), "small")
+    sc = pd.read_csv(os.path.join(ROOT, "results", "prospective", "scored.csv"))
+    def err(m: str, lag: int, role: str) -> float:
+        e = sc[(sc["model"] == m) & (sc["weather_lag_days"] == lag) & (sc["role"] == role)
+               & (sc["info"].isin(["observed_plus_normal", "none"]))]["error"]
+        if e.empty:
+            raise KeyError(f"no scored prospective rows for {m}, lag {lag}, {role}")
+        return e.abs().mean()
+    t["pro_n"] = str(sc["target"].nunique())
+    t["pro_targets"] = ", ".join(sorted(sc["target"].unique()))
+    t["pro_tvp1"], t["pro_tvp2"] = fmt(err("tvp_nl", 1, "frozen_issue"), 1), fmt(err("tvp_nl", 2, "frozen_model_lag2"), 1)
+    t["pro_ar1_1"], t["pro_ar1_2"] = fmt(err("ols_ar1", 1, "frozen_issue"), 1), fmt(err("ols_ar1", 2, "frozen_model_lag2"), 1)
+    t["pro_avg5"] = fmt(err("avg5", 1, "frozen_issue"), 1)
     audit = os.path.join(HERE, "audit_section.html")
     t["audit_section"] = open(audit).read() if os.path.exists(audit) else "<p class='pending'>The final audit is still running.</p>"
     return t

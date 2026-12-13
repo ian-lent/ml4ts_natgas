@@ -9,6 +9,7 @@ committed before its first target's release and is never edited afterwards; `sco
 |---|---|---|---|
 | 2026-11-25 (Wed, Thanksgiving shift) | 2026-11-30 | 2026-12-03 10:30 ET (h = 1 target) | Issued 5 days after its origin. The code limits weather to the protocol's cutoff (2026-11-24) although CPC data through 2026-11-28 were on file. |
 | 2026-12-03 (Thu) | not issued | — | **Missed origin.** Nothing was issued on release day; recorded 2026-12-04 as missed rather than issued late. No forecasts exist for this origin and it is not scored. The next origin is 2026-12-10. |
+| 2026-12-10 (Thu) | not issued | — | **Missed origin.** Not issued on release day; recorded 2026-12-13 as missed rather than issued late. No issue has been made since the 2026-11-25 origin. |
 
 **Scored so far** (`scored.csv`, scored 2026-12-04 after fetching the 2026-12-03 release): one target, h = 1 from the
 2026-11-25 issue (week ending 2026-11-27, reported −24 Bcf). Absolute errors: `tvp_nl` 2.5 (lag 1) / 2.8 (lag 2),
